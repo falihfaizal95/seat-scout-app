@@ -1,6 +1,5 @@
 "use client";
 import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Ticket } from "lucide-react";
 import { completeProfile } from "@/app/actions/completeProfile";
@@ -51,13 +50,9 @@ export default function CompleteProfilePage() {
     const form = e.currentTarget;
     const data = new FormData(form);
     startTransition(async () => {
-      try {
-        await completeProfile(data);
-      } catch (err: unknown) {
-        if (err instanceof Error && err.message !== "NEXT_REDIRECT") {
-          setError("Something went wrong. Please try again.");
-        }
-      }
+      // On success the server sends the browser to /search and nothing comes back
+      const res = await completeProfile(data).catch(() => ({ error: "Something went wrong. Please try again." }));
+      if (res?.error) setError(res.error);
     });
   }
 
@@ -110,7 +105,6 @@ export default function CompleteProfilePage() {
             </button>
           </form>
         </div>
-        <p className="mt-5 text-[13px] text-[var(--text-3)]">You can update these in your account settings later.</p>
       </div>
     </div>
   );

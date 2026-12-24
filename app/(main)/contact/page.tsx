@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { sendContact } from "@/lib/sendContact";
-import { Send, Mail, MessageSquare } from "lucide-react";
+import { Send } from "lucide-react";
 
 const inputStyle: React.CSSProperties = {
   width: "100%",
@@ -50,7 +50,7 @@ export default function ContactPage() {
           Get In Touch
         </div>
 
-        <h1 style={{ fontFamily: "var(--font-syne), 'Syne', sans-serif", fontWeight: 900, fontSize: "clamp(52px, 9vw, 110px)", lineHeight: 0.95, letterSpacing: "-0.03em", color: "#ffffff", textTransform: "uppercase", position: "relative", zIndex: 1 }}>
+        <h1 style={{ fontFamily: "var(--font-syne), 'Syne', sans-serif", fontWeight: 900, fontSize: "clamp(34px, 8.4vw, 110px)", lineHeight: 0.95, letterSpacing: "-0.03em", color: "#ffffff", textTransform: "uppercase", position: "relative", zIndex: 1 }}>
           Contact
           <br />
           <span style={{ color: "#7c6cff" }}>Us</span>
@@ -62,29 +62,11 @@ export default function ContactPage() {
       </div>
 
       {/* ── Content ── */}
-      <div style={{ maxWidth: "900px", margin: "0 auto", padding: "0 clamp(20px, 5vw, 48px) 100px", display: "grid", gap: "24px", gridTemplateColumns: "1fr" }} className="contact-layout">
+      <div style={{ maxWidth: "640px", margin: "0 auto", padding: "0 clamp(20px, 5vw, 48px) 100px", display: "grid", gap: "24px", gridTemplateColumns: "1fr" }} className="contact-layout">
 
         <style>{`
           @keyframes fadeUp { from { opacity:0; transform:translateY(20px); } to { opacity:1; transform:translateY(0); } }
-          @media(min-width:700px){ .contact-layout { grid-template-columns: 1fr 2fr !important; } }
         `}</style>
-
-        {/* Info cards */}
-        <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-          {[
-            { icon: Mail, title: "Email Us", body: "support@seatscout.com", sub: "We reply as soon as we can" },
-            { icon: MessageSquare, title: "Live Chat", body: "Available in-app", sub: "Mon–Fri, 9am–6pm ET" },
-          ].map(({ icon: Icon, title, body, sub }) => (
-            <div key={title} style={{ background: "#13121f", border: "1px solid rgba(255,255,255,0.07)", borderRadius: "16px", padding: "24px" }}>
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "center", width: "44px", height: "44px", borderRadius: "11px", background: "rgba(124,108,255,0.12)", border: "1px solid rgba(124,108,255,0.2)", marginBottom: "14px" }}>
-                <Icon size={20} style={{ color: "#a99fff" }} />
-              </div>
-              <h3 style={{ fontFamily: "var(--font-syne), 'Syne', sans-serif", fontWeight: 800, fontSize: "1rem", color: "#ffffff", marginBottom: "4px" }}>{title}</h3>
-              <p style={{ fontFamily: "var(--font-dm-sans), 'DM Sans', sans-serif", fontSize: "0.9rem", color: "#7c6cff", fontWeight: 600, marginBottom: "2px" }}>{body}</p>
-              <p style={{ fontFamily: "var(--font-dm-sans), 'DM Sans', sans-serif", fontSize: "0.82rem", color: "#8b89a8" }}>{sub}</p>
-            </div>
-          ))}
-        </div>
 
         {/* Form */}
         <div style={{ background: "#13121f", border: "1px solid rgba(255,255,255,0.07)", borderRadius: "20px", padding: "clamp(28px, 4vw, 40px)" }}>

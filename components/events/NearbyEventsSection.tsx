@@ -1,89 +1,66 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { MapPin, X } from "lucide-react";
+import RefreshEventsButton from "@/components/ui/RefreshEventsButton";
 import HomepageEventCard from "./HomepageEventCard";
 import type { HomepageEvent } from "@/lib/upcomingEvents";
 
 const LS_KEY = "seatscout_loc";
-type LocPref = "granted" | "denied";
-type Status = "new" | "requesting" | "loading" | "done" | "denied" | "unavailable";
+type Status = "idle" | "loading" | "done" | "denied" | "failed";
 
 interface Props {
   initialEvents: HomepageEvent[];
 }
 
 export default function NearbyEventsSection({ initialEvents }: Props) {
-  const [events, setEvents] = useState<HomepageEvent[]>(initialEvents);
-  const [city, setCity] = useState<string | null>(null);
-  const [status, setStatus] = useState<Status>("new");
+  const [nearby, setNearby] = useState<{ events: HomepageEvent[]; city: string | null } | null>(null);
+  const [status, setStatus] = useState<Status>("idle");
   const [showModal, setShowModal] = useState(false);
 
-  useEffect(() => {
-    if (!navigator.geolocation) {
-      setStatus("unavailable");
-      return;
-    }
-    const saved = localStorage.getItem(LS_KEY) as LocPref | null;
-    if (saved === "granted") {
-      silentFetch();
-    } else if (saved === "denied") {
-      setStatus("denied");
-    }
+  const locate = useCallback(() => {
+    navigator.geolocation.getCurrentPosition(
+      async ({ coords }) => {
+        localStorage.setItem(LS_KEY, "granted");
+        setStatus("loading");
+        try {
+          const res = await fetch(`/api/events/nearby?lat=${coords.latitude.toFixed(2)}&lng=${coords.longitude.toFixed(2)}`);
+          if (!res.ok) throw new Error(String(res.status));
+          const json = await res.json();
+          setNearby({ events: json.events ?? [], city: json.city ?? null });
+          setStatus("done");
+        } catch {
+          setStatus("failed");
+        }
+      },
+      (err) => {
+        localStorage.removeItem(LS_KEY);
+        // Only "permission denied" is a refusal; a timeout is worth trying again
+        setStatus(err.code === err.PERMISSION_DENIED ? "denied" : "failed");
+      },
+      { timeout: 10_000, maximumAge: 600_000 }
+    );
   }, []);
 
-  function silentFetch() {
-    setStatus("requesting");
-    navigator.geolocation.getCurrentPosition(
-      (pos) => doGeoFetch(pos.coords.latitude, pos.coords.longitude),
-      () => setStatus("done"),
-      { timeout: 8000 }
-    );
-  }
+  // Someone who said yes before doesn't have to click again
+  useEffect(() => {
+    if (navigator.geolocation && localStorage.getItem(LS_KEY) === "granted") locate();
+  }, [locate]);
 
-  function handleButtonClick() {
-    if (!navigator.geolocation) { setStatus("unavailable"); return; }
-    setShowModal(true);
-  }
+  useEffect(() => {
+    if (!showModal) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setShowModal(false); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [showModal]);
 
-  function confirmLocation() {
-    setShowModal(false);
-    setStatus("requesting");
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        localStorage.setItem(LS_KEY, "granted");
-        doGeoFetch(pos.coords.latitude, pos.coords.longitude);
-      },
-      () => {
-        localStorage.setItem(LS_KEY, "denied");
-        setStatus("denied");
-      },
-      { timeout: 10000 }
-    );
-  }
-
-  async function doGeoFetch(lat: number, lng: number) {
-    setStatus("loading");
-    try {
-      const res = await fetch(`/api/events/nearby?lat=${lat}&lng=${lng}`);
-      if (!res.ok) throw new Error("fetch failed");
-      const json = await res.json();
-      const nearbyEvents: HomepageEvent[] = json.events ?? [];
-      setCity(json.city ?? null);
-
-      const merged = [...nearbyEvents];
-      for (const ev of initialEvents) {
-        if (merged.length >= 3) break;
-        if (!merged.find((e) => e.id === ev.id)) merged.push(ev);
-      }
-      setEvents(merged.slice(0, 3));
-    } catch {
-      // keep initialEvents
-    }
-    setStatus("done");
-  }
-
-  const showPrompt = status === "new";
-  const showLoading = status === "requesting" || status === "loading";
+  const showingNearby = !!nearby?.events.length;
+  const events = showingNearby ? nearby.events : initialEvents;
+  const place = nearby?.city ?? "you";
+  const message =
+    status === "denied" ? "Location access is off, so here are popular games instead. You can turn it on in your browser settings."
+    : status === "failed" ? "We couldn't find your location. Please try again."
+    : status === "done" && !showingNearby ? `No games near ${place} in the next 30 days. Here are popular ones instead.`
+    : null;
 
   return (
     <div>
@@ -94,12 +71,16 @@ export default function NearbyEventsSection({ initialEvents }: Props) {
           onClick={() => setShowModal(false)}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Find events near you"
             className="relative w-full max-w-sm rounded-[24px] p-8"
             style={{ background: "#13121f", border: "1px solid rgba(124,106,247,0.25)", boxShadow: "0 24px 64px rgba(0,0,0,0.5)" }}
             onClick={(e) => e.stopPropagation()}
           >
             <button
               onClick={() => setShowModal(false)}
+              aria-label="Close"
               className="absolute right-4 top-4 rounded-full p-1.5 text-[var(--text-3)] transition-colors hover:text-[var(--text-1)]"
             >
               <X size={16} />
@@ -113,11 +94,11 @@ export default function NearbyEventsSection({ initialEvents }: Props) {
               Find events near you
             </h2>
             <p className="mb-6 text-[14px] leading-relaxed text-[var(--text-3)]">
-              SeatScout will use your location to show upcoming games and events in your area. We never store your exact location.
+              SeatScout will use your location to show upcoming games and events in your area. We only use your approximate area and never store it.
             </p>
 
             <button
-              onClick={confirmLocation}
+              onClick={() => { setShowModal(false); if (navigator.geolocation) locate(); else setStatus("failed"); }}
               className="font-syne mb-3 flex w-full items-center justify-center gap-2 rounded-[12px] py-[14px] text-[15px] font-[700] text-white transition-all hover:opacity-90"
               style={{ background: "linear-gradient(135deg, #7c6cff 0%, #5b4fe8 100%)" }}
             >
@@ -133,10 +114,10 @@ export default function NearbyEventsSection({ initialEvents }: Props) {
         </div>
       )}
 
-      {showPrompt && (
-        <div className="mb-20 flex justify-center">
+      {!showingNearby && status !== "loading" && status !== "done" && (
+        <div className="mb-10 flex justify-center">
           <button
-            onClick={handleButtonClick}
+            onClick={() => setShowModal(true)}
             className="font-syne inline-flex items-center gap-3 rounded-[14px] bg-[var(--brand)] px-8 py-4 text-[15px] font-[700] text-white transition-all hover:bg-[var(--brand-light)] hover:shadow-[0_8px_24px_rgba(124,106,247,0.35)]"
           >
             📍 See events near your location
@@ -144,25 +125,17 @@ export default function NearbyEventsSection({ initialEvents }: Props) {
         </div>
       )}
 
-      {status === "denied" && (
-        <p className="mb-6 text-center text-[13px] text-[var(--text-3)]">
-          Location access denied — showing popular events instead. Enable in your browser settings to see nearby events.
-        </p>
+      {message && (
+        <p role="status" className="mb-6 text-center text-[13px] text-[var(--text-2)]">{message}</p>
       )}
 
-      {status === "unavailable" && (
-        <p className="mb-6 text-center text-[13px] text-[var(--text-3)]">
-          Geolocation not available — showing popular upcoming events.
-        </p>
-      )}
-
-      {city && status === "done" && (
+      {showingNearby && (
         <p className="mb-6 text-center text-[14px] text-[var(--text-2)]">
-          Showing events near <span className="font-[700] text-[var(--text-1)]">{city}</span>
+          Showing games near <span className="font-[700] text-[var(--text-1)]">{place}</span>
         </p>
       )}
 
-      {showLoading ? (
+      {status === "loading" ? (
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {[0, 1, 2].map((i) => (
             <div key={i} className="h-[420px] rounded-[20px] border border-[var(--card-border)] bg-[var(--card)] shimmer" />
@@ -173,6 +146,16 @@ export default function NearbyEventsSection({ initialEvents }: Props) {
           {events.map((event) => (
             <HomepageEventCard key={event.id} event={event} />
           ))}
+        </div>
+      )}
+
+      {!events.length && status !== "loading" && (
+        <p className="text-center text-[14px] text-[var(--text-2)]">We couldn&apos;t load games right now. Try searching instead.</p>
+      )}
+
+      {!showingNearby && status !== "loading" && (
+        <div className="mb-6 mt-10 text-center md:mb-10 md:mt-[60px]">
+          <RefreshEventsButton />
         </div>
       )}
     </div>

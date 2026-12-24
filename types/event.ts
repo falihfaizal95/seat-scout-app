@@ -36,9 +36,13 @@ export interface NormalizedEvent {
   state?: string;
   country: string;
   eventDate: string;
+  /** The date is known but the start time isn't; don't show eventDate's time. */
+  timeTBD?: boolean;
   imageUrl?: string;
   lowestPrice?: number;
   averagePrice?: number;
+  /** Everyone on the bill, so a search for a festival act finds the festival. */
+  performers?: string[];
   url?: string;
   source: string;
   externalIds: Record<string, string>;

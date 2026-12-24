@@ -26,7 +26,7 @@ export default function Navbar() {
               </Link>
             </li>
             <li>
-              <Link href="/#results" className="font-syne text-[14px] font-[600] text-[var(--text-2)] transition-colors hover:text-[var(--text-1)]">
+              <Link href="/search" className="font-syne text-[14px] font-[600] text-[var(--text-2)] transition-colors hover:text-[var(--text-1)]">
                 Compare Prices
               </Link>
             </li>
@@ -57,6 +57,7 @@ export default function Navbar() {
               onClick={() => setMobileOpen((v) => !v)}
               className="flex items-center justify-center rounded-[8px] border border-[var(--card-border)] p-2 text-[var(--text-2)] transition-colors hover:text-[var(--text-1)] md:hidden"
               aria-label="Toggle menu"
+              aria-expanded={mobileOpen}
             >
               {mobileOpen ? <X size={20} /> : <Menu size={20} />}
             </button>

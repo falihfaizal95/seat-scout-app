@@ -20,8 +20,8 @@ export async function POST(req: NextRequest) {
 
   try {
     if (payload.type === "user.created" || payload.type === "user.updated") {
-      const { id, email_addresses, first_name, last_name, image_url, unsafe_metadata } = payload.data;
-      const email = email_addresses?.[0]?.email_address;
+      const { id, email_addresses, primary_email_address_id, first_name, last_name, image_url, unsafe_metadata } = payload.data;
+      const email = (email_addresses?.find((e) => e.id === primary_email_address_id) ?? email_addresses?.[0])?.email_address;
       if (!email) return NextResponse.json({ error: "No email" }, { status: 400 });
 
       const meta = (unsafe_metadata ?? {}) as Record<string, unknown>;

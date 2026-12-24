@@ -5,25 +5,33 @@ import { ArrowLeft, MapPin, Calendar } from "lucide-react";
 import LocalEventDate from "@/components/ui/LocalEventDate";
 import EventDashboard from "@/components/events/EventDashboard";
 
-interface Props {
-  tmEventName: string | null;
-  tmUrlFromApi: string | null;
+/** What Ticketmaster says about this event, for links that arrive without details. */
+export interface EventDetails { title?: string; date?: string; timeTBD?: boolean; location?: string; tmUrl?: string }
+
+/** The address bar can say anything, so only link to Ticketmaster itself. */
+function ticketmasterUrl(raw: string | null): string {
+  try {
+    const u = new URL(raw ?? "");
+    return u.protocol === "https:" && /(^|\.)ticketmaster\.com$/.test(u.hostname) ? u.href : "";
+  } catch {
+    return "";
+  }
 }
 
-export default function EventPageClient({ tmEventName, tmUrlFromApi }: Props) {
+export default function EventPageClient({ details }: { details: EventDetails }) {
   const { id } = useParams<{ id: string }>();
   const sp = useSearchParams();
 
   const urlTitle   = sp.get("title") ?? "";
-  const isoDate    = sp.get("date") ?? "";
-  const location   = sp.get("location") ?? "";
+  const isoDate    = sp.get("date") || details.date || "";
+  const timeTBD    = sp.get("tbd") === "1" || !!details.timeTBD;
+  const location   = sp.get("location") || details.location || "";
   const imageUrl   = sp.get("image") ?? "";
   const sport      = sp.get("sport") ?? "";
-  const urlTmUrl   = sp.get("tmUrl") ?? "";
 
-  // prefer URL param title, fall back to server-fetched TM name
-  const title  = urlTitle || tmEventName || "Event";
-  const tmUrl  = urlTmUrl || tmUrlFromApi || "";
+  // prefer URL param title, fall back to Ticketmaster's
+  const title  = urlTitle || details.title || "Event";
+  const tmUrl  = details.tmUrl || ticketmasterUrl(sp.get("tmUrl"));
 
   const sportEmojis: Record<string, string> = {
     NFL: "🏈", NBA: "🏀", MLB: "⚾", NHL: "🏒", MLS: "⚽",
@@ -42,7 +50,6 @@ export default function EventPageClient({ tmEventName, tmUrlFromApi }: Props) {
             <img
               src={imageUrl} alt=""
               style={{ width: "100%", height: "100%", objectFit: "cover", filter: "blur(20px)", opacity: 0.12, transform: "scale(1.1)" }}
-              crossOrigin="anonymous"
             />
             <div style={{ position: "absolute", inset: 0, background: "linear-gradient(to bottom, rgba(14,13,24,0.3) 0%, rgba(14,13,24,0.7) 50%, #0e0d18 100%)" }} />
           </div>
@@ -66,7 +73,7 @@ export default function EventPageClient({ tmEventName, tmUrlFromApi }: Props) {
               {isoDate && (
                 <div style={{ display: "flex", alignItems: "center", gap: "6px", fontFamily: "var(--font-dm-sans),'DM Sans',sans-serif" }}>
                   <Calendar size={14} style={{ color: "#7c6cff" }} />
-                  <LocalEventDate isoDate={isoDate} />
+                  <LocalEventDate isoDate={isoDate} timeTBD={timeTBD} />
                 </div>
               )}
               {location && (

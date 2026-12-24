@@ -61,7 +61,7 @@ const ALIASES: Record<string, string> = {
   blazers: "trail blazers", niners: "49ers", bucs: "buccaneers", pats: "patriots",
   "d-backs": "diamondbacks", dbacks: "diamondbacks", habs: "canadiens", leafs: "maple leafs",
   caps: "capitals", pens: "penguins", nats: "nationals", yanks: "yankees",
-  okc: "oklahoma city", ny: "new york", la: "los angeles", sf: "san francisco",
+  okc: "oklahoma city thunder", ny: "new york", la: "los angeles", sf: "san francisco",
   "a's": "athletics",
 };
 
@@ -79,7 +79,8 @@ const MAX_MATCHES = 6;
 /**
  * Teams whose name contains every word of the query as a whole word
  * ("hawks" → Atlanta Hawks, but not Blackhawks or Seahawks).
- * Returns [] when nothing matches or the query is too broad.
+ * Returns [] when nothing matches, the query is too broad, or it only names a
+ * city: "chicago" could also be the band or the musical, so it isn't a team search.
  */
 export function matchProTeams(query: string): ProTeam[] {
   const qWords = expand(query);
@@ -87,7 +88,7 @@ export function matchProTeams(query: string): ProTeam[] {
 
   const matches = ALL_TEAMS.filter((t) => {
     const tWords = expand(t.name);
-    return qWords.every((w) => tWords.includes(w));
+    return qWords.includes(tWords[tWords.length - 1]) && qWords.every((w) => tWords.includes(w));
   });
   return matches.length <= MAX_MATCHES ? matches : [];
 }

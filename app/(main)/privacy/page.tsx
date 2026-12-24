@@ -20,7 +20,7 @@ const SECTIONS = [
   {
     title: "Third-Party Platforms",
     body: [
-      "SeatScout retrieves live ticket data from Ticketmaster, StubHub, SeatGeek, and Vivid Seats via their public APIs. When you click through to purchase, you are subject to those platforms' own privacy policies.",
+      "SeatScout gets event information from ticket sites and data providers, including Ticketmaster and SeatGeek, and links to other ticket sites. When you click through to purchase, you are subject to those platforms' own privacy policies.",
       "We are not responsible for the data practices of third-party ticket platforms. We recommend reviewing their privacy policies before completing a purchase.",
     ],
   },
@@ -41,7 +41,7 @@ const SECTIONS = [
   {
     title: "Your Rights",
     body: [
-      "You have the right to access, correct, or delete any personal information we hold about you. To exercise these rights, contact us at support@seatscout.com.",
+      "You have the right to access, correct, or delete any personal information we hold about you. To exercise these rights, use our contact form.",
       "If you are located in the European Economic Area, you may have additional rights under GDPR, including the right to data portability and the right to lodge a complaint with a supervisory authority.",
     ],
   },

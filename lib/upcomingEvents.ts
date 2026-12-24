@@ -1,5 +1,5 @@
 /**
- * Fetches real upcoming popular games (NBA, NHL, MLB, World Cup) for the next
+ * Fetches real upcoming popular games (NFL, NBA, NHL, MLB, MLS) for the next
  * week from ESPN's public API, linked to the same game on Ticketmaster.
  *
  * Rules that keep cards honest:
@@ -24,7 +24,7 @@ interface ESPNGame {
   id: string;
   name: string;
   date: string;
-  status: { type: { completed: boolean } };
+  status: { type: { state: "pre" | "in" | "post" } };
   competitions: {
     venue?: { fullName: string; address?: { city?: string; state?: string } };
     broadcasts?: { names: string[] }[];
@@ -41,23 +41,27 @@ export interface HomepageEvent {
   imageUrl?: string;
   /** Both teams, so the card can show their logos. */
   teams?: { home: TeamBadge; away: TeamBadge };
-  sport: "NBA" | "NHL" | "MLB" | "MLS" | "NFL";
+  /** League ("NBA"), or the sport's name when it isn't one of the big leagues. */
+  sport: string;
+  /** The date is known but the start time isn't. */
+  timeTBD?: boolean;
   tmUrl?: string;
   /** Ticketmaster's real minimum price, when Ticketmaster provides one. */
   lowestPrice?: number;
 }
 
 const LEAGUES = [
+  { key: "nfl", espn: "football/nfl",     sport: "NFL" as const },
   { key: "nba", espn: "basketball/nba",   sport: "NBA" as const },
   { key: "nhl", espn: "hockey/nhl",       sport: "NHL" as const },
   { key: "mlb", espn: "baseball/mlb",     sport: "MLB" as const },
-  { key: "wc",  espn: "soccer/fifa.world", sport: "MLS" as const },
+  { key: "mls", espn: "soccer/usa.1",     sport: "MLS" as const },
 ];
 
 async function fetchESPNSchedule(espnPath: string, dateStr: string): Promise<ESPNGame[]> {
   const url = `https://site.api.espn.com/apis/site/v2/sports/${espnPath}/scoreboard?dates=${dateStr}`;
   try {
-    const res = await fetch(url, { next: { revalidate: 300 } });
+    const res = await fetch(url, { next: { revalidate: 300 }, signal: AbortSignal.timeout(6_000) });
     if (!res.ok) return [];
     const json = await res.json();
     return (json.events as ESPNGame[]) ?? [];
@@ -113,7 +117,7 @@ async function enrichWithTicketmaster(game: ESPNGame): Promise<TMResult> {
 
   try {
     // Cached so a burst of homepage visits doesn't hit Ticketmaster's rate limit
-    const res = await fetch(url.toString(), { next: { revalidate: 900 } });
+    const res = await fetch(url.toString(), { next: { revalidate: 900 }, signal: AbortSignal.timeout(6_000) });
     if (!res.ok) return {};
     const data = await res.json();
     const events: {
@@ -145,8 +149,8 @@ function badge(team?: ESPNTeam): TeamBadge {
 
 export async function getUpcomingPopularEvents(count = 3): Promise<HomepageEvent[]> {
   const now = new Date();
-  const toDateStr = (d: Date) =>
-    `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
+  // ESPN's schedule days are US Eastern; the server's clock is UTC
+  const toDateStr = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "America/New_York" }).replaceAll("-", "");
 
   const datesToFetch: { date: Date; daysFromNow: number }[] = [];
   for (let i = 0; i <= 6; i++) {
@@ -167,7 +171,7 @@ export async function getUpcomingPopularEvents(count = 3): Promise<HomepageEvent
 
   const allTaggedArrays = await Promise.all(fetchPromises);
   const allGames: Tagged[] = allTaggedArrays.flat()
-    .filter(({ game }) => !game.status.type.completed)
+    .filter(({ game }) => game.status.type.state === "pre" && new Date(game.date).getTime() > now.getTime())
     .sort((a, b) => rankScore(b.game, b.daysFromNow) - rankScore(a.game, a.daysFromNow));
 
   const seen = new Set<string>();

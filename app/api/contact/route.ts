@@ -49,7 +49,9 @@ export async function POST(req: NextRequest) {
     message,
   ].filter((l) => l !== null) as string[];
 
-  const res = await fetch("https://api.resend.com/emails", {
+  let res: Response | null = null;
+  try {
+  res = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -60,10 +62,14 @@ export async function POST(req: NextRequest) {
       text: lines.join("\n"),
       html: `<pre style="font-family:inherit;white-space:pre-wrap">${escapeHtml(lines.join("\n"))}</pre>`,
     }),
+    signal: AbortSignal.timeout(10_000),
   });
+  } catch (err) {
+    console.error("[Contact] Resend unreachable:", String(err));
+  }
 
-  if (!res.ok) {
-    console.error("[Contact] Resend error:", res.status, await res.text().catch(() => ""));
+  if (!res?.ok) {
+    if (res) console.error("[Contact] Resend error:", res.status, await res.text().catch(() => ""));
     return NextResponse.json({ error: "We couldn't send your message. Please try again later." }, { status: 502 });
   }
   return NextResponse.json({ ok: true });

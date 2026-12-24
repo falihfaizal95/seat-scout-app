@@ -1,30 +1,52 @@
-import { Suspense } from "react";
+import { cache, Suspense } from "react";
+import type { Metadata } from "next";
 import { parseEventId } from "@/lib/utils";
-import EventPageClient from "./EventPageClient";
+import { gameTitle, tmStart } from "@/lib/tmEvent";
+import EventPageClient, { type EventDetails } from "./EventPageClient";
 
-async function fetchTMEventName(eventId: string): Promise<{ name: string | null; tmUrl: string | null }> {
+const fetchDetails = cache(async (eventId: string): Promise<EventDetails> => {
+  const { source, externalId } = parseEventId(eventId);
+  if (source !== "tm" || !process.env.TICKETMASTER_API_KEY) return {};
   try {
-    const { source, externalId } = parseEventId(eventId);
-    if (source !== "tm" || !process.env.TICKETMASTER_API_KEY) return { name: null, tmUrl: null };
     const res = await fetch(
-      `https://app.ticketmaster.com/discovery/v2/events/${externalId}.json?apikey=${process.env.TICKETMASTER_API_KEY}`,
-      { next: { revalidate: 300 } }
+      `https://app.ticketmaster.com/discovery/v2/events/${encodeURIComponent(externalId)}.json?apikey=${process.env.TICKETMASTER_API_KEY}`,
+      { next: { revalidate: 300 }, signal: AbortSignal.timeout(6_000) }
     );
-    if (!res.ok) return { name: null, tmUrl: null };
+    if (!res.ok) return {};
     const e = await res.json();
-    return { name: e.name ?? null, tmUrl: e.url ?? null };
+    const [home, away] = (e._embedded?.attractions ?? []).map((a: { name: string }) => a.name);
+    const venue = e._embedded?.venues?.[0];
+    const start = tmStart(e.dates?.start ?? {});
+    return {
+      title: gameTitle(e.name, home, away),
+      date: start?.eventDate,
+      timeTBD: start?.timeTBD,
+      location: [venue?.name, venue?.city?.name].filter(Boolean).join(", "),
+      tmUrl: e.url,
+    };
   } catch {
-    return { name: null, tmUrl: null };
+    return {};
   }
+});
+
+interface Props {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
-export default async function EventPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
-  const { name: tmName, tmUrl: tmUrlFromApi } = await fetchTMEventName(id);
+const decode = (id: string) => { try { return decodeURIComponent(id); } catch { return id; } };
 
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
+  const { title } = await searchParams;
+  const name = (typeof title === "string" && title) || (await fetchDetails(decode((await params).id))).title;
+  return name ? { title: `${name.slice(0, 120)} tickets | SeatScout` } : {};
+}
+
+export default async function EventPage({ params }: Props) {
+  const details = await fetchDetails(decode((await params).id));
   return (
     <Suspense fallback={<div className="min-h-screen" style={{ background: "#0e0d18" }} />}>
-      <EventPageClient tmEventName={tmName} tmUrlFromApi={tmUrlFromApi} />
+      <EventPageClient details={details} />
     </Suspense>
   );
 }

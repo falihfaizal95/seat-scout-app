@@ -109,28 +109,27 @@ function ContactModal({ onClose }: { onClose: () => void }) {
 
 const FAQS = [
   { q: "What is SeatScout?", a: "SeatScout is a ticket price comparison platform that aggregates listings from multiple resale marketplaces — including StubHub, SeatGeek, Ticketmaster, and more — so you can instantly find the best deal for any event without bouncing between tabs." },
-  { q: "Is SeatScout free to use?", a: "Yes — SeatScout is completely free. You never pay us anything. We make money through referral partnerships with ticket platforms, not by charging you." },
-  { q: "How does SeatScout find prices so fast?", a: "We pull prices from ticket site APIs where we have access (Ticketmaster and SeatGeek today) and refresh them every few minutes. For sites we can't read yet, we link you straight to that site's page for your event, and we're adding more live sources over time." },
-  { q: "Which platforms does SeatScout compare?", a: "Currently we compare StubHub, SeatGeek, Ticketmaster Resale, Vivid Seats, AXS, Gametime, and TickPick. We're actively adding more partners — check back often." },
+  { q: "Is SeatScout free to use?", a: "Yes — SeatScout is completely free. You never pay us anything. You buy directly from the ticket site at its own price." },
+  { q: "How does SeatScout find prices so fast?", a: "We look up your event on every site at once. Where a site shares live prices with us, we show them with the time they were checked. For the rest, we link you to your event on that site, and we're adding more live sources over time." },
+  { q: "Which platforms does SeatScout compare?", a: "Currently we compare StubHub, SeatGeek, Ticketmaster, Vivid Seats, AXS, Gametime, and TickPick. We're actively adding more partners — check back often." },
   { q: "What sports and events are covered?", a: "NFL, NBA, MLB, NHL, MLS, college sports, concerts, comedy shows, theater, and more. If it's on a major resale platform, SeatScout can find it." },
   { q: "Do I buy the ticket through SeatScout?", a: "No — SeatScout is a comparison engine. When you click a listing, you're taken directly to the partner platform to complete your purchase. Your payment info stays between you and them." },
-  { q: "Are the prices shown all-in, including fees?", a: "We display all-in pricing wherever the platform supports it. Some platforms don't expose full fee breakdowns via API, so we'll always flag when a displayed price may not include service fees." },
+  { q: "Are the prices shown all-in, including fees?", a: "When a price includes fees, we say so next to it. If you don't see that note, the site may add service fees at checkout, so check the final price there." },
   { q: "How much can I actually save using SeatScout?", a: "Prices for the same game often differ from one site to the next, and for high-demand events the gap can be large. SeatScout puts every site in one place so you can check them all before you buy." },
   { q: "Do I need an account to use SeatScout?", a: "Not at all. You can search and compare prices instantly without signing up. Accounts will unlock saved events and price alerts, which are coming soon." },
-  { q: "Are the tickets on SeatScout guaranteed to be legitimate?", a: "We only surface listings from established, buyer-guaranteed marketplaces. Each partner platform carries their own guarantee — SeatScout links you to the platform's own guarantee page so you know exactly what you're covered for before you buy." },
+  { q: "Are the tickets on SeatScout guaranteed to be legitimate?", a: "We only surface listings from established, buyer-guaranteed marketplaces. Each partner platform carries their own guarantee — check the guarantee on the site you buy from so you know what you're covered for." },
 ];
 
 function FAQItem({ q, a, isOpen, onToggle }: { q: string; a: string; isOpen: boolean; onToggle: () => void }) {
   return (
     <div
-      onClick={onToggle}
       style={{ background: isOpen ? "#1a1830" : "#13121f", border: `1px solid ${isOpen ? "rgba(124,108,255,0.35)" : "rgba(255,255,255,0.08)"}`, borderRadius: "12px", marginBottom: "6px", overflow: "hidden", cursor: "pointer", transition: "border-color 0.2s, background 0.2s" }}
     >
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "16px", padding: "22px 28px", color: isOpen ? "#a99fff" : "#ffffff", fontFamily: "var(--font-dm-sans), 'DM Sans', sans-serif", fontSize: "1.05rem", fontWeight: 600, transition: "color 0.2s" }}>
+      <button type="button" onClick={onToggle} aria-expanded={isOpen} style={{ width: "100%", textAlign: "left", background: "none", border: "none", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "16px", padding: "22px 28px", color: isOpen ? "#a99fff" : "#ffffff", fontFamily: "var(--font-dm-sans), 'DM Sans', sans-serif", fontSize: "1.05rem", fontWeight: 600, transition: "color 0.2s" }}>
         <span>{q}</span>
         <ChevronDown size={20} style={{ flexShrink: 0, color: "#7c6cff", transition: "transform 0.3s cubic-bezier(0.4,0,0.2,1)", transform: isOpen ? "rotate(180deg)" : "rotate(0deg)" }} />
-      </div>
-      <div style={{ maxHeight: isOpen ? "300px" : "0px", overflow: "hidden", transition: "max-height 0.35s cubic-bezier(0.4,0,0.2,1)" }}>
+      </button>
+      <div style={{ visibility: isOpen ? "visible" : "hidden", maxHeight: isOpen ? "600px" : "0px", overflow: "hidden", transition: "max-height 0.35s cubic-bezier(0.4,0,0.2,1)" }}>
         <p style={{ padding: "0 28px 22px", color: "#8b89a8", fontSize: "0.97rem", lineHeight: 1.7, fontFamily: "var(--font-dm-sans), 'DM Sans', sans-serif" }}>{a}</p>
       </div>
     </div>
@@ -147,7 +146,7 @@ export default function FAQPage() {
 
       <div style={{ padding: "clamp(110px,14vw,160px) clamp(20px,5vw,48px) clamp(50px,7vw,80px)", textAlign: "center", position: "relative" }}>
         <div aria-hidden style={{ position: "absolute", top: "80px", left: "50%", transform: "translateX(-50%)", width: "700px", height: "400px", background: "radial-gradient(ellipse at center, rgba(124,108,255,0.18) 0%, transparent 70%)", pointerEvents: "none" }} />
-        <h1 style={{ fontFamily: "var(--font-syne), 'Syne', sans-serif", fontWeight: 900, fontSize: "clamp(64px,10vw,120px)", lineHeight: 0.95, letterSpacing: "-0.03em", color: "#ffffff", textTransform: "uppercase", position: "relative", zIndex: 1 }}>
+        <h1 style={{ fontFamily: "var(--font-syne), 'Syne', sans-serif", fontWeight: 900, fontSize: "clamp(28px,7.4vw,110px)", lineHeight: 0.95, letterSpacing: "-0.03em", color: "#ffffff", textTransform: "uppercase", position: "relative", zIndex: 1 }}>
           Frequently<br />Asked<br />Questions
         </h1>
         <p style={{ marginTop: "24px", color: "#8b89a8", fontSize: "1.05rem", maxWidth: "520px", marginLeft: "auto", marginRight: "auto", lineHeight: 1.6, position: "relative", zIndex: 1, fontFamily: "var(--font-dm-sans), 'DM Sans', sans-serif" }}>
@@ -164,7 +163,7 @@ export default function FAQPage() {
       <div style={{ maxWidth: "860px", margin: "12px auto 100px", padding: "0 24px" }}>
         <div style={{ padding: "clamp(32px,6vw,48px) clamp(20px,5vw,40px)", background: "linear-gradient(135deg, #1a1838 0%, #151330 100%)", border: "1px solid rgba(124,108,255,0.25)", borderRadius: "16px", textAlign: "center", position: "relative", overflow: "hidden" }}>
           <div aria-hidden style={{ position: "absolute", inset: 0, background: "radial-gradient(ellipse at 50% 0%, rgba(124,108,255,0.12) 0%, transparent 60%)", pointerEvents: "none" }} />
-          <h2 style={{ fontFamily: "var(--font-syne), 'Syne', sans-serif", fontWeight: 900, fontSize: "2rem", letterSpacing: "-0.01em", color: "#ffffff", textTransform: "uppercase", position: "relative" }}>Still have questions?</h2>
+          <h2 style={{ fontFamily: "var(--font-syne), 'Syne', sans-serif", fontWeight: 900, fontSize: "clamp(1.4rem,5vw,2rem)", letterSpacing: "-0.01em", color: "#ffffff", textTransform: "uppercase", position: "relative" }}>Still have questions?</h2>
           <p style={{ marginTop: "10px", color: "#8b89a8", fontSize: "0.95rem", position: "relative", fontFamily: "var(--font-dm-sans), 'DM Sans', sans-serif" }}>
             Can&apos;t find the answer you&apos;re looking for? Reach out and we&apos;ll get back to you.
           </p>

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Search, BarChart3, Ticket, Users, TrendingDown, Globe } from "lucide-react";
+import { Users, TrendingDown, Globe } from "lucide-react";
 
 const STATS = [
   { value: "7",    label: "Ticket Sites"        },
@@ -49,7 +49,7 @@ export default function AboutPage() {
           style={{
             fontFamily: "var(--font-syne), 'Syne', sans-serif",
             fontWeight: 900,
-            fontSize: "clamp(52px, 9vw, 110px)",
+            fontSize: "clamp(34px, 8.4vw, 110px)",
             lineHeight: 0.95,
             letterSpacing: "-0.03em",
             color: "#ffffff",
@@ -90,9 +90,9 @@ export default function AboutPage() {
             Why We Built This
           </h2>
           <div style={{ display: "flex", flexDirection: "column", gap: "16px", color: "#8b89a8", fontSize: "0.97rem", lineHeight: 1.8, fontFamily: "var(--font-dm-sans), 'DM Sans', sans-serif" }}>
-            <p>It started with a $400 mistake. Our founder bought floor seats to an NBA playoff game on the first platform he checked — only to find the same seats on a different site for $260. That &apos;s $140 gone because of one tab.</p>
+            <p>It started with a $400 mistake. Our founder bought floor seats to an NBA playoff game on the first platform he checked — only to find the same seats on a different site for $260. That&apos;s $140 gone because of one tab.</p>
             <p>So we built SeatScout: a single page that brings Ticketmaster, SeatGeek, StubHub, Vivid Seats and more into one search, so you can check every site before you buy. No accounts, no fees, no nonsense.</p>
-            <p>Today, thousands of fans use SeatScout every week to find the best deal before they buy. We&apos;re growing fast — and we&apos;re just getting started.</p>
+            <p>SeatScout is new and still growing. We&apos;re adding live prices from more sites as we get access to them.</p>
           </div>
         </div>
       </div>

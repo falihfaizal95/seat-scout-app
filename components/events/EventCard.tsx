@@ -1,89 +1,115 @@
 "use client";
+import { Calendar, MapPin, ArrowRight } from "lucide-react";
 import Link from "next/link";
-import { MapPin, Calendar } from "lucide-react";
-import { formatDate, formatTime, formatPrice } from "@/lib/utils";
 import type { NormalizedEvent } from "@/types/event";
+import EventImage from "@/components/events/EventImage";
+import { matchupBadges } from "@/lib/teamLogos";
+import { formatEventDate } from "@/lib/eventDate";
 
-interface EventCardProps {
-  event: NormalizedEvent;
-  index?: number;
-}
-
-function segmentBadgeClass(segment?: string): string {
+function segmentDotColor(segment?: string): string {
   switch (segment) {
-    case "Sports":         return "border-[rgba(124,106,247,0.35)] bg-[rgba(124,106,247,0.15)] text-[var(--brand-light)]";
-    case "Music":          return "border-[rgba(59,130,246,0.35)]  bg-[rgba(59,130,246,0.15)]  text-blue-400";
-    case "Arts & Theatre": return "border-[rgba(234,179,8,0.35)]   bg-[rgba(234,179,8,0.15)]   text-yellow-400";
-    case "Comedy":         return "border-[rgba(249,115,22,0.35)]  bg-[rgba(249,115,22,0.15)]  text-orange-400";
-    default:               return "border-white/[0.12] bg-white/[0.06] text-[var(--text-2)]";
+    case "Music":          return "#3b82f6";
+    case "Arts & Theatre": return "#eab308";
+    case "Comedy":         return "#f97316";
+    default:               return "#ef4444";
   }
 }
 
-function segmentEmoji(segment?: string, sport?: string): string {
-  if (segment === "Music")          return "🎵";
-  if (segment === "Arts & Theatre") return "🎤";
-  if (segment === "Comedy")         return "😂";
-  const sportEmojis: Record<string, string> = { NFL: "🏈", NBA: "🏀", MLB: "⚾", NHL: "🏒", MLS: "⚽", NCAAF: "🏈", NCAAB: "🏀", UFC: "🥊", Boxing: "🥊", Tennis: "🎾", Golf: "⛳" };
-  return sportEmojis[sport ?? ""] ?? "🎟️";
-}
-
-export default function EventCard({ event }: EventCardProps) {
-  const emoji = segmentEmoji(event.segment, event.sport as string);
+export default function EventCard({ event }: { event: NormalizedEvent }) {
+  const label = event.sport || event.segment || "Event";
+  const dotColor = segmentDotColor(event.segment);
+  // The event page needs these to find the same event on other sites
+  const details = new URLSearchParams({
+    title: event.name,
+    date: event.eventDate,
+    location: [event.venue, event.city].filter(Boolean).join(", "),
+    sport: event.sport ?? "",
+    ...(event.timeTBD ? { tbd: "1" } : {}),
+    ...(event.imageUrl ? { image: event.imageUrl } : {}),
+  });
   const hasTeams = event.homeTeam && event.awayTeam;
-  const badgeClass = segmentBadgeClass(event.segment);
-  const badgeLabel = event.sport || event.segment || "Event";
+
+  const when = formatEventDate(event.eventDate, event.timeTBD);
 
   return (
-    <Link href={`/event/${event.id}`} className="group block">
-      <div className="rounded-2xl border border-white/[0.07] bg-[var(--bg-1)] overflow-hidden transition-all duration-300 hover:border-white/[0.15] hover:-translate-y-1 hover:shadow-[0_12px_40px_rgba(0,0,0,0.5)]">
-        <div className="relative h-40 overflow-hidden bg-gradient-to-br from-[var(--bg-2)] to-[var(--bg-3)]">
-          {event.imageUrl ? (
-            <img src={event.imageUrl} alt={event.name} className="w-full h-full object-cover opacity-50 group-hover:opacity-60 group-hover:scale-105 transition-all duration-500" />
-          ) : (
-            <div className="w-full h-full flex items-center justify-center">
-              <span className="text-6xl opacity-20 group-hover:opacity-30 transition-opacity">{emoji}</span>
-            </div>
-          )}
-          <div className="absolute inset-0 bg-gradient-to-t from-[var(--bg-1)] via-transparent to-transparent" />
-          <div className="absolute top-3 left-3">
-            <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border backdrop-blur-sm text-[11px] font-semibold ${badgeClass}`}>
-              {emoji} {badgeLabel}
-            </span>
+    <Link href={`/event/${encodeURIComponent(event.id)}?${details}`} className="group search-card-link">
+      <div
+        className="search-card-inner"
+        onMouseEnter={(e) => {
+          const el = e.currentTarget as HTMLDivElement;
+          el.style.borderColor = "rgba(255,255,255,0.16)";
+          el.style.transform = "translateY(-3px)";
+          el.style.boxShadow = "0 12px 36px rgba(0,0,0,0.45)";
+        }}
+        onMouseLeave={(e) => {
+          const el = e.currentTarget as HTMLDivElement;
+          el.style.borderColor = "rgba(255,255,255,0.07)";
+          el.style.transform = "translateY(0)";
+          el.style.boxShadow = "none";
+        }}
+      >
+        {/* Banner */}
+        <div style={{ width: "100%", aspectRatio: "16/9", position: "relative", overflow: "hidden", background: "#1a1830", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+          <EventImage src={event.imageUrl} alt={event.name} teams={matchupBadges(event.homeTeam, event.awayTeam)} emoji="🎟️" accent="#7c6cff" />
+          <div style={{ position: "absolute", inset: 0, background: "radial-gradient(ellipse at 30% 40%, rgba(255,255,255,0.04) 0%, transparent 60%)" }} />
+          <div style={{ position: "absolute", top: "10px", left: "10px", display: "flex", alignItems: "center", gap: "5px", background: "rgba(0,0,0,0.55)", backdropFilter: "blur(6px)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: "6px", padding: "4px 9px", fontSize: "0.7rem", fontWeight: 600, color: "#ffffff", letterSpacing: "0.03em" }}>
+            <span style={{ width: "7px", height: "7px", borderRadius: "50%", background: dotColor, flexShrink: 0 }} />
+            {label}
           </div>
-          {event.lowestPrice && (
-            <div className="absolute bottom-3 right-3">
-              <span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-[var(--green-dim)] border border-[rgba(34,197,94,0.3)] text-[var(--green)] text-xs font-bold">
-                From {formatPrice(event.lowestPrice)}
-              </span>
+          {!!event.lowestPrice && (
+            <div style={{ position: "absolute", bottom: "10px", right: "10px", background: "rgba(34,197,94,0.15)", border: "1px solid rgba(34,197,94,0.3)", borderRadius: "6px", padding: "3px 9px", fontSize: "0.75rem", fontWeight: 700, color: "#22c55e" }}>
+              From ${Math.round(event.lowestPrice)}
             </div>
           )}
         </div>
-        <div className="p-4">
+
+        {/* Body */}
+        <div style={{ padding: "14px 16px 16px", display: "flex", flexDirection: "column", flex: 1 }}>
           {hasTeams ? (
-            <div className="flex items-center justify-between mb-2.5">
-              <span className="font-semibold text-sm text-white truncate">{event.awayTeam}</span>
-              <span className="text-[10px] font-bold text-[var(--text-3)] mx-2 flex-shrink-0 uppercase tracking-wider">vs</span>
-              <span className="font-semibold text-sm text-white truncate text-right">{event.homeTeam}</span>
+            <div style={{ display: "flex", alignItems: "baseline", gap: "6px", marginBottom: "8px", flexWrap: "wrap" }}>
+              {/* Away team first, matching the logo order (away @ home) */}
+              <span className="font-syne" style={{ fontWeight: 800, fontSize: "1rem", color: "#ffffff", lineHeight: 1.1 }}>{event.awayTeam}</span>
+              <span style={{ fontSize: "0.7rem", fontWeight: 600, color: "#7b799a", letterSpacing: "0.08em", textTransform: "uppercase" }}>at</span>
+              <span className="font-syne" style={{ fontWeight: 800, fontSize: "1rem", color: "#ffffff", lineHeight: 1.1 }}>{event.homeTeam}</span>
             </div>
           ) : (
-            <h3 className="font-semibold text-sm text-white mb-2.5 line-clamp-2 leading-snug">{event.name}</h3>
+            <h3 className="font-syne" style={{ fontWeight: 800, fontSize: "1rem", color: "#ffffff", marginBottom: "8px", lineHeight: 1.2, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
+              {event.name}
+            </h3>
           )}
-          <div className="space-y-1.5 mt-2">
-            <div className="flex items-center gap-1.5 text-[11px] text-[var(--text-3)]">
-              <Calendar size={11} />
-              <span>{formatDate(event.eventDate)} · {formatTime(event.eventDate)}</span>
+
+          <div style={{ display: "flex", flexDirection: "column", gap: "4px", marginBottom: "14px" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "0.78rem", color: "#7b799a" }}>
+              <Calendar size={12} style={{ opacity: 0.6, flexShrink: 0 }} />
+              {when ? `${when.date} · ${when.time}` : "Date TBD"}
             </div>
-            <div className="flex items-center gap-1.5 text-[11px] text-[var(--text-3)]">
-              <MapPin size={11} />
-              <span className="truncate">{event.venue}, {event.city}</span>
+            <div style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "0.78rem", color: "#7b799a" }}>
+              <MapPin size={12} style={{ opacity: 0.6, flexShrink: 0 }} />
+              <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{event.venue}{event.city ? `, ${event.city}` : ""}</span>
             </div>
           </div>
-          <div className="mt-4 pt-3 border-t border-white/[0.05] flex items-center justify-between">
-            <span className="text-[11px] text-[var(--text-3)]">Ticketmaster</span>
-            <span className="text-[11px] font-semibold text-[var(--brand-light)] group-hover:translate-x-0.5 transition-transform">View Deals →</span>
+
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: "auto", paddingTop: "12px", borderTop: "1px solid rgba(255,255,255,0.07)" }}>
+            <span style={{ fontSize: "0.78rem", color: "#7b799a" }}>{event.source === "seatgeek" ? "SeatGeek" : "Ticketmaster"}</span>
+            <span style={{ fontSize: "0.82rem", fontWeight: 600, color: "#a99fff", display: "flex", alignItems: "center", gap: "4px", transition: "gap 0.2s" }}>
+              View Deals <ArrowRight size={13} />
+            </span>
           </div>
         </div>
       </div>
     </Link>
+  );
+}
+
+export function EventCardSkeleton() {
+  return (
+    <div style={{ background: "#13121f", border: "1px solid rgba(255,255,255,0.07)", borderRadius: "14px", overflow: "hidden" }}>
+      <div style={{ width: "100%", aspectRatio: "16/9", background: "rgba(255,255,255,0.05)" }} />
+      <div style={{ padding: "14px 16px 16px" }}>
+        <div style={{ height: "16px", background: "rgba(255,255,255,0.06)", borderRadius: "4px", marginBottom: "8px", width: "80%" }} />
+        <div style={{ height: "12px", background: "rgba(255,255,255,0.04)", borderRadius: "4px", marginBottom: "6px", width: "60%" }} />
+        <div style={{ height: "12px", background: "rgba(255,255,255,0.04)", borderRadius: "4px", width: "70%" }} />
+      </div>
+    </div>
   );
 }

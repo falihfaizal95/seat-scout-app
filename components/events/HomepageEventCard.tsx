@@ -13,7 +13,7 @@ const SPORT_STYLE: Record<string, { emoji: string; color: string; label?: string
   NHL: { emoji: "🏒", color: "#06b6d4" },
   NFL: { emoji: "🏈", color: "#ef4444" },
   MLB: { emoji: "⚾", color: "#3b82f6" },
-  MLS: { emoji: "⚽", color: "#22c55e", label: "Soccer" },
+  MLS: { emoji: "⚽", color: "#22c55e", label: "MLS" },
 };
 
 export default function HomepageEventCard({ event }: Props) {
@@ -25,6 +25,7 @@ export default function HomepageEventCard({ event }: Props) {
     location: event.location,
     sport: event.sport,
   });
+  if (event.timeTBD) params.set("tbd", "1");
   if (event.imageUrl) params.set("image", event.imageUrl);
   if (event.tmUrl) params.set("tmUrl", event.tmUrl);
   const eventUrl = `/event/${event.id}?${params.toString()}`;
@@ -58,7 +59,7 @@ export default function HomepageEventCard({ event }: Props) {
         <div className="mb-4 flex flex-col gap-[6px] text-[13px] text-[var(--text-2)]">
           <div className="flex min-w-0 items-center gap-1.5">
             <Calendar className="size-3.5 shrink-0" />
-            <LocalEventDate isoDate={event.isoDate} />
+            <LocalEventDate isoDate={event.isoDate} timeTBD={event.timeTBD} />
           </div>
           <div className="flex min-w-0 items-center gap-1.5">
             <MapPin className="size-3.5 shrink-0" />

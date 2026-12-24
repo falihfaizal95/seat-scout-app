@@ -4,7 +4,6 @@ import HeroSearch from "@/components/search/HeroSearch";
 import RotatingBadge from "@/components/ui/RotatingBadge";
 import NearbyEventsSection from "@/components/events/NearbyEventsSection";
 import { Search, BarChart3, Ticket } from "lucide-react";
-import RefreshEventsButton from "@/components/ui/RefreshEventsButton";
 import { getUpcomingPopularEvents } from "@/lib/upcomingEvents";
 
 const STEPS = [
@@ -87,13 +86,10 @@ export default async function HomePage() {
         <div className="mx-auto w-full max-w-[1200px] px-4 sm:px-[60px]">
           <div className="mb-8 flex flex-col items-center gap-3 text-center md:mb-12">
             <div className="section-tag">UPCOMING EVENTS</div>
-            <h2 className="section-title" style={{ marginBottom: 0, fontSize: "clamp(30px,4.4vw,55px)" }}>Popular Events Near You</h2>
-            <p className="section-sub" style={{ marginBottom: 0 }}>Top {upcomingEvents.length} upcoming games this week</p>
+            <h2 className="section-title" style={{ marginBottom: 0, fontSize: "clamp(30px,4.4vw,55px)" }}>Popular Upcoming Games</h2>
+            <p className="section-sub" style={{ marginBottom: 0 }}>Big games this week. Share your location to see what&apos;s near you.</p>
           </div>
           <NearbyEventsSection initialEvents={upcomingEvents} />
-          <div className="mb-6 mt-10 text-center md:mb-10 md:mt-[60px]">
-            <RefreshEventsButton />
-          </div>
         </div>
       </section>
 

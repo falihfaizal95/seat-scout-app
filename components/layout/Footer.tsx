@@ -41,7 +41,7 @@ export default function Footer() {
       </div>
       <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[var(--card-border)] pt-7">
         <p className="text-[13px] text-[var(--text-3)]">© {new Date().getFullYear()} SeatScout. All rights reserved.</p>
-        <p className="text-[13px] text-[var(--text-3)]">Prices are updated in real-time from official ticket platforms</p>
+        <p className="text-[13px] text-[var(--text-3)]">SeatScout doesn&apos;t sell tickets. Check the final price on the ticket site.</p>
       </div>
     </footer>
   );

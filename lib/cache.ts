@@ -21,6 +21,11 @@ export async function cacheSet<T>(key: string, value: T, ttl = CACHE_TTL): Promi
   try {
     const redis = await getRedis();
     if (redis) { await redis.set(key, value, { ex: ttl }); return; }
+    // Keys come from user searches, so keep the in-memory copy from growing forever
+    if (memCache.size >= 500) {
+      for (const [k, v] of memCache) if (v.expiresAt <= Date.now()) memCache.delete(k);
+      if (memCache.size >= 500) memCache.clear();
+    }
     memCache.set(key, { data: value, expiresAt: Date.now() + ttl * 1000 });
   } catch {}
 }
@@ -34,9 +39,9 @@ export async function getOrSet<T>(key: string, fetcher: () => Promise<T>, ttl = 
 }
 
 export function ticketCacheKey(eventId: string, ...event: string[]): string {
-  return `tickets:v5:${[eventId, ...event].join("|")}`;
+  return `tickets:v6:${[eventId, ...event].join("|")}`;
 }
 
-export function searchCacheKey(query: string, sport?: string): string {
-  return `search:v5:${query}:${sport || "all"}`.toLowerCase().replace(/\s+/g, "-");
+export function searchCacheKey(...parts: (string | undefined)[]): string {
+  return `search:v6:${parts.map((p) => p?.trim() ?? "").join("|")}`.toLowerCase();
 }

@@ -46,9 +46,8 @@ export const seatgeekAdapter: TicketAdapter = {
     url.searchParams.set("per_page", String(params.limit || 20));
     if (params.dateFrom) url.searchParams.set("datetime_utc.gte", `${params.dateFrom}T00:00:00`);
     if (params.dateTo)   url.searchParams.set("datetime_utc.lte", `${params.dateTo}T23:59:59`);
-    try {
-      const res = await fetch(url.toString(), { next: { revalidate: 300 } });
-      if (!res.ok) throw new Error(`SG API error: ${res.status}`);
+      const res = await fetch(url.toString(), { next: { revalidate: 300 }, signal: AbortSignal.timeout(10_000) });
+      if (!res.ok) throw new Error(`SeatGeek search: ${res.status}`);
       const data = await res.json();
       const events: SGEvent[] = data.events || [];
       return events.map((e) => {
@@ -74,17 +73,13 @@ export const seatgeekAdapter: TicketAdapter = {
         state: e.venue.state,
         country: e.venue.country || "US",
         eventDate: utc(e.datetime_utc),
-        lowestPrice: e.stats.lowest_price,
-        averagePrice: e.stats.average_price,
+        lowestPrice: e.stats?.lowest_price,
+        averagePrice: e.stats?.average_price,
         url: e.url,
         source: "seatgeek",
         externalIds: { seatgeek: String(e.id) },
         };
       });
-    } catch (err) {
-      console.error("[SeatGeek] searchEvents error:", err);
-      return [];
-    }
   },
 
   async getTickets(externalEventId: string): Promise<TicketListing[]> {
@@ -94,14 +89,14 @@ export const seatgeekAdapter: TicketAdapter = {
     url.searchParams.set("event_id", externalEventId);
     url.searchParams.set("per_page", "50");
     try {
-      const res = await fetch(url.toString(), { next: { revalidate: 300 } });
+      const res = await fetch(url.toString(), { next: { revalidate: 300 }, signal: AbortSignal.timeout(10_000) });
       if (!res.ok) {
-        const eventUrl = new URL(`${BASE_URL}/events/${externalEventId}`);
+        const eventUrl = new URL(`${BASE_URL}/events/${encodeURIComponent(externalEventId)}`);
         eventUrl.searchParams.set("client_id", CLIENT_ID);
-        const eventRes = await fetch(eventUrl.toString(), { next: { revalidate: 300 } });
+        const eventRes = await fetch(eventUrl.toString(), { next: { revalidate: 300 }, signal: AbortSignal.timeout(10_000) });
         if (!eventRes.ok) return [];
         const e: SGEvent = await eventRes.json();
-        if (!e.stats.lowest_price) return [];
+        if (!e.stats?.lowest_price) return [];
         return [{ id: `sg_${externalEventId}_0`, platform: "seatgeek" as const, eventId: generateEventId("sg", externalEventId), externalEventId, section: "Various", row: null, quantity: 2, pricePerTicket: e.stats.lowest_price, totalPrice: e.stats.lowest_price * 2, currency: "USD", buyUrl: e.url, listingFetchedAt: new Date(), isVerified: true, isMock: false }];
       }
       const data = await res.json();

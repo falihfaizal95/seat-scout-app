@@ -1,5 +1,6 @@
 import type { TicketAdapter, NormalizedEvent, EventSearchParams, TicketListing } from "./types";
 import { generateEventId } from "@/lib/utils";
+import { gameTitle, isUpcoming, thisHour, tmStart, type TMStart } from "@/lib/tmEvent";
 
 const BASE_URL = "https://app.ticketmaster.com/discovery/v2";
 const API_KEY = process.env.TICKETMASTER_API_KEY || "";
@@ -7,12 +8,12 @@ const API_KEY = process.env.TICKETMASTER_API_KEY || "";
 interface TMEvent {
   id: string;
   name: string;
-  dates: { start: { localDate: string; localTime?: string; dateTime?: string } };
-  images: Array<{ url: string; ratio?: string; width: number; height: number; fallback?: boolean }>;
+  dates: { start: TMStart; status?: { code?: string } };
+  images?: Array<{ url: string; ratio?: string; width: number; height: number; fallback?: boolean }>;
   priceRanges?: Array<{ type: string; min: number; max: number; currency: string }>;
   url: string;
   _embedded?: {
-    venues?: Array<{ name: string; city: { name: string }; state?: { name: string; stateCode: string }; country: { name: string; countryCode: string } }>;
+    venues?: Array<{ name: string; city?: { name: string }; state?: { name: string; stateCode: string }; country: { name: string; countryCode: string } }>;
     attractions?: Array<{ name: string; images?: Array<{ url: string }> }>;
   };
   classifications?: Array<{ segment?: { name: string }; genre?: { name: string }; subGenre?: { name: string } }>;
@@ -37,7 +38,7 @@ function mapSport(classification?: TMEvent["classifications"]): string {
  * The event's own artwork (tour poster / banner), widest landscape version.
  * Ticketmaster marks generic category stock photos as `fallback`; never use those.
  */
-function getBestImage(images: TMEvent["images"]): string | undefined {
+function getBestImage(images: TMEvent["images"] = []): string | undefined {
   const own = images.filter((i) => !i.fallback);
   const wide = own.filter((i) => i.ratio === "16_9" && i.width <= 2048);
   return [...(wide.length ? wide : own)].sort((a, b) => b.width * b.height - a.width * a.height)[0]?.url;
@@ -54,25 +55,26 @@ export const ticketmasterAdapter: TicketAdapter = {
     // Concerts, theatre and comedy too, not only sports
     if (params.sport) url.searchParams.set("classificationName", params.sport);
     url.searchParams.set("size", String(params.limit || 20));
-    if (params.dateFrom) url.searchParams.set("startDateTime", `${params.dateFrom}T00:00:00Z`);
+    url.searchParams.set("startDateTime", params.dateFrom ? `${params.dateFrom}T00:00:00Z` : thisHour());
     if (params.dateTo)   url.searchParams.set("endDateTime",   `${params.dateTo}T23:59:59Z`);
     if (params.city)     url.searchParams.set("city", params.city);
-    try {
-      const res = await fetch(url.toString(), { next: { revalidate: 300 } });
-      if (!res.ok) throw new Error(`TM API error: ${res.status}`);
+      // Errors are thrown, not hidden: searchEvents() needs to know "failed" from "no results"
+      const res = await fetch(url.toString(), { next: { revalidate: 300 }, signal: AbortSignal.timeout(10_000) });
+      if (!res.ok) throw new Error(`Ticketmaster search: ${res.status}`);
       const data = await res.json();
       const events: TMEvent[] = data._embedded?.events || [];
-      return events.map((e) => {
+      return events.flatMap((e) => {
+        const start = tmStart(e.dates.start);
+        if (!start || !isUpcoming(start.eventDate) || e.dates.status?.code === "cancelled") return [];
         const venue = e._embedded?.venues?.[0];
         const attractions = e._embedded?.attractions || [];
         const priceRange = e.priceRanges?.[0];
         const segment = e.classifications?.[0]?.segment?.name;
         // Only games have two teams; a concert lists headliner + openers
         const isGame = segment === "Sports" && attractions.length >= 2;
-        const dateStr = e.dates.start.dateTime || `${e.dates.start.localDate}T${e.dates.start.localTime || "19:00:00"}`;
-        return {
+        return [{
           id: generateEventId("tm", e.id),
-          name: e.name,
+          name: isGame ? gameTitle(e.name, attractions[0].name, attractions[1].name) : e.name,
           sport: mapSport(e.classifications),
           segment,
           league: e.classifications?.[0]?.genre?.name,
@@ -84,27 +86,24 @@ export const ticketmasterAdapter: TicketAdapter = {
           city: venue?.city?.name || "",
           state: venue?.state?.stateCode,
           country: venue?.country?.countryCode || "US",
-          eventDate: dateStr,
+          ...start,
+          performers: attractions.map((a) => a.name),
           imageUrl: getBestImage(e.images),
           lowestPrice: priceRange?.min,
           averagePrice: priceRange ? (priceRange.min + priceRange.max) / 2 : undefined,
           url: e.url,
           source: "ticketmaster",
           externalIds: { ticketmaster: e.id },
-        };
+        }];
       });
-    } catch (err) {
-      console.error("[Ticketmaster] searchEvents error:", err);
-      return [];
-    }
   },
 
   async getTickets(externalEventId: string): Promise<TicketListing[]> {
     if (!API_KEY) return [];
-    const url = new URL(`${BASE_URL}/events/${externalEventId}.json`);
+    const url = new URL(`${BASE_URL}/events/${encodeURIComponent(externalEventId)}.json`);
     url.searchParams.set("apikey", API_KEY);
     try {
-      const res = await fetch(url.toString(), { next: { revalidate: 300 } });
+      const res = await fetch(url.toString(), { next: { revalidate: 300 }, signal: AbortSignal.timeout(10_000) });
       if (!res.ok) throw new Error(`TM event fetch error: ${res.status}`);
       const e: TMEvent = await res.json();
       if (!e.priceRanges?.length) return [];

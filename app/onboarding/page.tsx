@@ -33,22 +33,32 @@ export default function OnboardingPage() {
   const router = useRouter();
   const [country, setCountry] = useState("");
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setLoading(true);
+    setError("");
     const form    = e.currentTarget;
     const dob     = (form.elements.namedItem("dob")     as HTMLInputElement).value;
     const country = (form.elements.namedItem("country") as HTMLSelectElement).value;
     const zipInput = form.elements.namedItem("zipCode") as HTMLInputElement | null;
     const zipCode  = zipInput?.value ?? "";
     try {
-      await fetch("/api/onboarding", {
+      const res = await fetch("/api/onboarding", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ dob, country, zipCode: country === "US" ? zipCode : undefined }),
       });
-    } catch { /* best-effort */ }
+      if (!res.ok) {
+        const json = await res.json().catch(() => null);
+        throw new Error(json?.error);
+      }
+    } catch (err) {
+      setError((err instanceof Error && err.message) || "Something went wrong. Please try again.");
+      setLoading(false);
+      return;
+    }
     router.push("/");
     router.refresh();
   }
@@ -87,13 +97,13 @@ export default function OnboardingPage() {
                 <span className="text-[12px] text-[var(--text-3)]">5-digit US ZIP code</span>
               </div>
             )}
+            {error && <p role="alert" className="text-[13px] text-red-400">{error}</p>}
             <button type="submit" disabled={loading} className="font-syne mt-1 h-[52px] w-full rounded-[10px] bg-[var(--brand)] text-[15px] font-[800] text-white transition-all hover:-translate-y-0.5 hover:bg-[var(--brand-light)] hover:shadow-[0_8px_24px_rgba(124,106,247,0.3)] disabled:cursor-not-allowed disabled:opacity-50">
               {loading ? "Saving…" : "Continue to SeatScout →"}
             </button>
           </form>
         </div>
         <div className="mt-5 text-center flex flex-col gap-1">
-          <p className="text-[12px] text-[var(--text-3)]">You can update these anytime in your account settings.</p>
           <Link href="/" className="text-[12px] text-[var(--text-3)] hover:text-[var(--text-2)] transition-colors">Skip for now →</Link>
         </div>
       </div>

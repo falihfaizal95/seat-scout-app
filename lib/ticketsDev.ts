@@ -32,13 +32,14 @@ const DAY = 86_400_000;
 export interface EventQuery { name: string; date: string; location?: string }
 
 interface TDSource { marketplace: string; eventId: string; url: string }
-interface TDEvent {
+/** What we need to know about another site's event to tell if it's the same one. */
+export interface MatchableEvent {
   name: string;
   eventDateUtc: string | null;
   venue?: { name?: string; city?: string | null };
   performers?: { name?: string }[];
-  sources?: TDSource[];
 }
+interface TDEvent extends MatchableEvent { sources?: TDSource[] }
 interface TDListing {
   listingId: string; section?: string; row?: string; quantity?: number;
   sellableQuantities?: string; totalPrice?: number; listingNotes?: string; group?: string;
@@ -63,9 +64,9 @@ const norm = (s: string) =>
   s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
 
 /** The names that must all appear in a matching event, and what to search for. */
-function parseName(name: string) {
+export function parseName(name: string) {
   const clean = name.replace(/^(nba|nhl|mlb|nfl|mls)[^:]*:\s*/i, "").replace(/\s*game\s+\d+\s*$/i, "");
-  const sides = clean.split(/\s+(?:at|vs\.?|@)\s+/i);
+  const sides = clean.split(/\s+(?:at|vs?\.?|@)\s+/i);
   if (sides.length === 2) {
     return { isGame: true, search: sides[1], must: sides.map((s) => norm(s).split(" ").pop() ?? "") };
   }
@@ -73,12 +74,12 @@ function parseName(name: string) {
   return { isGame: false, search: headliner, must: [norm(headliner)] };
 }
 
-export function pickEvent(events: TDEvent[], q: EventQuery): TDEvent | null {
+export function pickEvent<T extends MatchableEvent>(events: T[], q: EventQuery): T | null {
   const { isGame, must } = parseName(q.name);
   const when = new Date(q.date).getTime();
   if (Number.isNaN(when) || must.some((m) => !m)) return null;
   const place = norm(q.location ?? "");
-  const gap = (e: TDEvent) => Math.abs(new Date(e.eventDateUtc ?? NaN).getTime() - when);
+  const gap = (e: T) => Math.abs(new Date(e.eventDateUtc ?? NaN).getTime() - when);
   return events
     .filter((e) => {
       if (!(gap(e) <= DAY / 2)) return false;
