@@ -44,7 +44,7 @@ export default async function AccountPage() {
         <div className="space-y-2 mb-8">
           {[
             { icon: Ticket, label: "Find Tickets", desc: "Search upcoming events", color: "#f59e0b", href: "/search" },
-            { icon: BookmarkIcon, label: "Saved Events", desc: "Coming soon", color: "var(--brand)" },
+            { icon: BookmarkIcon, label: "Saved Events", desc: "Kept in this browser", color: "var(--brand)", href: "/saved" },
             { icon: Bell, label: "Price Alerts", desc: "Coming soon", color: "var(--brand)" },
           ].map((item) => {
             const row = (
@@ -73,7 +73,7 @@ export default async function AccountPage() {
         {!user && (
           <div className="rounded-2xl border border-dashed border-white/[0.1] bg-[var(--bg-1)] p-6 text-center">
             <p className="text-sm text-[var(--text-2)] mb-4">
-              Sign in now and you&apos;ll be ready when saved events and price alerts arrive.
+              You can save events without an account. Sign in now and you&apos;ll be ready when price alerts arrive.
             </p>
             <div className="flex gap-3 justify-center">
               <Link

@@ -3,12 +3,14 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth, UserButton } from "@clerk/nextjs";
 import { useState } from "react";
-import { Menu, X } from "lucide-react";
+import { Heart, Menu, X } from "lucide-react";
+import { useSavedEvents } from "@/lib/savedEvents";
 
 export default function Navbar() {
   const router = useRouter();
   const { isSignedIn, isLoaded } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const savedCount = useSavedEvents()?.length ?? 0;
 
   return (
     <>
@@ -19,7 +21,7 @@ export default function Navbar() {
             Seat<span className="text-[var(--brand)]">Scout</span>
           </Link>
 
-          <ul className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-9 md:flex">
+          <ul className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-9 lg:flex">
             <li>
               <Link href="/#how-it-works" className="font-syne text-[14px] font-[600] text-[var(--text-2)] transition-colors hover:text-[var(--text-1)]">
                 How It Works
@@ -38,6 +40,19 @@ export default function Navbar() {
           </ul>
 
           <div className="flex items-center gap-3">
+            <Link
+              href="/saved"
+              onClick={() => setMobileOpen(false)}
+              aria-label={savedCount ? `Saved events (${savedCount})` : "Saved events"}
+              className="relative flex size-10 items-center justify-center rounded-[8px] text-[var(--text-2)] transition-colors hover:text-[var(--text-1)]"
+            >
+              <Heart size={20} aria-hidden />
+              {savedCount > 0 && (
+                <span aria-hidden className="absolute right-0 top-0 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#7c6cff] px-1 text-[11px] font-[700] text-white">
+                  {savedCount}
+                </span>
+              )}
+            </Link>
             {isLoaded && isSignedIn ? (
               <UserButton
                 appearance={{
@@ -47,7 +62,7 @@ export default function Navbar() {
             ) : (
               <button
                 onClick={() => router.push("/sign-in")}
-                className="font-syne hidden text-[17px] font-[700] text-white transition-colors hover:text-[var(--text-2)] md:block"
+                className="font-syne hidden text-[17px] font-[700] text-white transition-colors hover:text-[var(--text-2)] lg:block"
               >
                 Sign In / Register
               </button>
@@ -55,7 +70,7 @@ export default function Navbar() {
 
             <button
               onClick={() => setMobileOpen((v) => !v)}
-              className="flex items-center justify-center rounded-[8px] border border-[var(--card-border)] p-2 text-[var(--text-2)] transition-colors hover:text-[var(--text-1)] md:hidden"
+              className="flex items-center justify-center rounded-[8px] border border-[var(--card-border)] p-2 text-[var(--text-2)] transition-colors hover:text-[var(--text-1)] lg:hidden"
               aria-label="Toggle menu"
               aria-expanded={mobileOpen}
             >
@@ -67,7 +82,7 @@ export default function Navbar() {
       </nav>
 
       {mobileOpen && (
-        <div className="fixed inset-0 z-40 flex flex-col bg-[rgba(10,11,20,0.98)] pt-[74px] backdrop-blur-[20px] md:hidden">
+        <div className="fixed inset-0 z-40 flex flex-col bg-[rgba(10,11,20,0.98)] pt-[74px] backdrop-blur-[20px] lg:hidden">
           <ul className="flex flex-col gap-1 px-6 py-6">
             {[
               { href: "/#how-it-works", label: "How It Works" },

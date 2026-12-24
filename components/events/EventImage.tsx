@@ -32,9 +32,9 @@ export default function EventImage({ src, alt, teams, emoji, accent }: Props) {
         {[teams.away, teams.home].map((t, i) => (
           <div key={t.name} className="contents">
             {i === 1 && <span className="font-syne text-[18px] font-[800] text-white drop-shadow">@</span>}
-            <div className="flex aspect-square h-[55%] max-h-[100px] items-center justify-center rounded-full bg-white/90 p-[10%] shadow-lg">
+            <div className="flex aspect-square h-[55%] max-h-[100px] items-center justify-center rounded-full bg-white/90 shadow-lg">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={t.logo} alt={t.name} className="h-full w-full object-contain" />
+              <img src={t.logo} alt={t.name} className="h-[68%] w-[68%] object-contain" />
             </div>
           </div>
         ))}

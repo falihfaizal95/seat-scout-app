@@ -219,9 +219,29 @@ body::before {
 }
 
 /* ─── Search and league result cards ──────────────────────────────── */
+.search-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.2s;
+}
 .search-card-link {
   display: flex;
   flex-direction: column;
+  flex: 1;
+}
+/* The save button sits beside the link, not inside it, so tapping it never opens the event */
+.search-card-save {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+}
+@media (hover: hover) {
+  .search-card:hover { transform: translateY(-3px); }
+  .search-card:hover .search-card-inner {
+    border-color: rgba(255,255,255,0.16);
+    box-shadow: 0 12px 36px rgba(0,0,0,0.45);
+  }
 }
 .search-card-inner {
   background: #13121f;

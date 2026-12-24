@@ -115,10 +115,10 @@ function SiteLinks({ links, hasLive }: { links: PlatformLink[]; hasLive: boolean
       </div>
       <div style={{ fontSize: "0.82rem", color: "#8b89a8", fontFamily: FONT_BODY, marginTop: "4px", marginBottom: "16px" }}>
         {hasLive
-          ? "We don't get live prices from these sites yet. Each link opens this event on that site."
-          : "We don't have live prices for this event yet. Each link opens this event on that site so you can compare."}
+          ? "We don't get live prices from these sites yet. Each link looks this event up on that site."
+          : "We don't have live prices for this event yet. Each link looks it up on that site so you can compare."}
       </div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(170px, 1fr))", gap: "8px" }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))", gap: "10px" }}>
         {links.map((l) => {
           const pColor = PLATFORM_COLOR[l.platform] ?? "#7c6cff";
           return (
@@ -128,9 +128,11 @@ function SiteLinks({ links, hasLive }: { links: PlatformLink[]; hasLive: boolean
               target="_blank"
               rel="noopener noreferrer"
               className="hover:border-white/20"
-              style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px", padding: "13px 16px", borderRadius: "12px", border: "1.5px solid rgba(255,255,255,0.08)", background: "rgba(255,255,255,0.03)", textDecoration: "none" }}
+              style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px", padding: "16px", borderRadius: "12px", border: "1.5px solid rgba(255,255,255,0.08)", background: "rgba(255,255,255,0.03)", textDecoration: "none" }}
             >
-              <span className="font-syne" style={{ fontWeight: 700, fontSize: "0.9rem", color: pColor }}>
+              {/* The brand colour goes on the dot: several are too dark to read as text here */}
+              <span className="font-syne" style={{ display: "flex", alignItems: "center", gap: "10px", fontWeight: 700, fontSize: "0.92rem", color: "#ffffff" }}>
+                <span aria-hidden style={{ width: "10px", height: "10px", borderRadius: "50%", background: pColor, boxShadow: "0 0 0 2px rgba(255,255,255,0.14)" }} />
                 {PLATFORM_DISPLAY[l.platform] ?? l.platform}
               </span>
               <ExternalLink size={14} style={{ color: "#8b89a8" }} />
@@ -182,9 +184,7 @@ export default function EventDashboard({ eventId, eventName, date = "", location
   if (loading) {
     return (
       <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-        {[120, 320].map((h, i) => (
-          <div key={i} style={{ height: `${h}px`, background: "rgba(255,255,255,0.05)", borderRadius: "16px", animation: "pulse 1.5s infinite" }} />
-        ))}
+        <div style={{ height: "230px", background: "rgba(255,255,255,0.05)", borderRadius: "16px", animation: "pulse 1.5s infinite" }} />
         <style>{`@keyframes pulse { 0%,100%{opacity:.5} 50%{opacity:.9} }`}</style>
       </div>
     );
@@ -216,14 +216,16 @@ export default function EventDashboard({ eventId, eventName, date = "", location
         </div>
       )}
 
-      {/* ── Stats (real data only) ── */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(2,1fr)", gap: "12px" }} className="stats-grid">
-        <style>{`@media(min-width:640px){ .stats-grid { grid-template-columns: repeat(4,1fr) !important; } }`}</style>
-        <Stat label="Lowest Price" value={money(data.lowestPrice)} note={hasLive ? `Live from ${liveNames}` : "No live prices yet"} icon={TrendingDown} accent={hasLive} />
-        <Stat label="Average Price" value={money(data.averagePrice)} note={hasLive ? "Across live listings" : "No live prices yet"} icon={DollarSign} />
-        <Stat label="Live Sources" value={String(liveLinks.length)} note={`of ${links.length} sites`} icon={Radio} />
-        <Stat label="Sites to Check" value={String(links.length)} note="Links below" icon={Store} />
-      </div>
+      {/* ── Stats: only once there are real prices, so nobody sees a row of dashes ── */}
+      {hasLive && (
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(2,1fr)", gap: "12px" }} className="stats-grid">
+          <style>{`@media(min-width:640px){ .stats-grid { grid-template-columns: repeat(4,1fr) !important; } }`}</style>
+          <Stat label="Lowest Price" value={money(data.lowestPrice)} note={`Live from ${liveNames}`} icon={TrendingDown} accent />
+          <Stat label="Average Price" value={money(data.averagePrice)} note="Across live listings" icon={DollarSign} />
+          <Stat label="Live Sources" value={String(liveLinks.length)} note={`of ${links.length} sites`} icon={Radio} />
+          <Stat label="Sites to Check" value={String(links.length)} note="Links below" icon={Store} />
+        </div>
+      )}
 
       {bestPrice != null && date && (
         <PriceTargetSlider currentPrice={bestPrice} eventName={eventName ?? ""} date={date} location={location} />

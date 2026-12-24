@@ -147,6 +147,50 @@ function badge(team?: ESPNTeam): TeamBadge {
   return { name: team?.displayName ?? "", logo: info?.logo ?? team?.logo, color: info?.color ?? team?.color };
 }
 
+function toHomepageEvent(game: ESPNGame, sport: HomepageEvent["sport"], tm: TMResult): HomepageEvent {
+  const comp = game.competitions[0];
+  const venue = comp?.venue;
+  const side = (h: "home" | "away") => comp?.competitors.find((c) => c.homeAway === h)?.team;
+  const location = [venue?.fullName, venue?.address?.city, venue?.address?.state].filter(Boolean).join(", ");
+  return {
+    id: `espn_${sport.toLowerCase()}_${game.id}`,
+    title: game.name,
+    isoDate: game.date,
+    location: location || "TBD",
+    imageUrl: tm.imageUrl,
+    teams: { home: badge(side("home")), away: badge(side("away")) },
+    sport,
+    tmUrl: tm.tmUrl,
+    lowestPrice: tm.lowestPrice,
+  };
+}
+
+/** One homepage game by its id ("nba_401910187", without the "espn_"), or null if it can't be found. */
+export async function getEspnEvent(externalId: string): Promise<HomepageEvent | null> {
+  const [key, gameId] = externalId.split("_");
+  const league = LEAGUES.find((l) => l.key === key);
+  if (!league || !/^\d+$/.test(gameId ?? "")) return null;
+  const res = await fetch(
+    `https://site.api.espn.com/apis/site/v2/sports/${league.espn}/summary?event=${gameId}`,
+    { next: { revalidate: 300 }, signal: AbortSignal.timeout(6_000) }
+  );
+  if (!res.ok) return null;
+  const json = await res.json();
+  const comp = json.header?.competitions?.[0];
+  const name = (h: string) =>
+    comp?.competitors?.find((c: { homeAway: string }) => c.homeAway === h)?.team?.displayName;
+  if (!comp?.date || !name("home") || !name("away")) return null;
+  for (const { team } of comp.competitors) team.logo ??= team.logos?.[0]?.href;
+  const game: ESPNGame = {
+    id: gameId,
+    name: `${name("away")} at ${name("home")}`,
+    date: comp.date,
+    status: { type: { state: "pre" } },
+    competitions: [{ ...comp, venue: json.gameInfo?.venue }],
+  };
+  return toHomepageEvent(game, league.sport, await enrichWithTicketmaster(game));
+}
+
 export async function getUpcomingPopularEvents(count = 3): Promise<HomepageEvent[]> {
   const now = new Date();
   // ESPN's schedule days are US Eastern; the server's clock is UTC
@@ -185,27 +229,6 @@ export async function getUpcomingPopularEvents(count = 3): Promise<HomepageEvent
   const shuffled = pool.sort(() => Math.random() - 0.5);
   const top = shuffled.slice(0, count);
 
-  const enriched = await Promise.all(
-    top.map(async ({ game, sport }) => {
-      const comp = game.competitions[0];
-      const venue = comp?.venue;
-      const tm = await enrichWithTicketmaster(game);
-      const side = (h: "home" | "away") => comp?.competitors.find((c) => c.homeAway === h)?.team;
-      const location = [venue?.fullName, venue?.address?.city, venue?.address?.state]
-        .filter(Boolean).join(", ");
-      return {
-        id: `espn_${sport.toLowerCase()}_${game.id}`,
-        title: game.name,
-        isoDate: game.date,
-        location: location || "TBD",
-        imageUrl: tm.imageUrl,
-        teams: { home: badge(side("home")), away: badge(side("away")) },
-        sport,
-        tmUrl: tm.tmUrl,
-        lowestPrice: tm.lowestPrice,
-      } satisfies HomepageEvent;
-    })
-  );
-
-  return enriched;
+  return Promise.all(top.map(async ({ game, sport }) =>
+    toHomepageEvent(game, sport, await enrichWithTicketmaster(game))));
 }

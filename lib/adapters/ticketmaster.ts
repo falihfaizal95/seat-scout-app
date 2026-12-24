@@ -38,10 +38,64 @@ function mapSport(classification?: TMEvent["classifications"]): string {
  * The event's own artwork (tour poster / banner), widest landscape version.
  * Ticketmaster marks generic category stock photos as `fallback`; never use those.
  */
-function getBestImage(images: TMEvent["images"] = []): string | undefined {
+function getBestImage(images: TMEvent["images"] = [], maxWidth = 2048): string | undefined {
   const own = images.filter((i) => !i.fallback);
-  const wide = own.filter((i) => i.ratio === "16_9" && i.width <= 2048);
+  const wide = own.filter((i) => i.ratio === "16_9" && i.width <= maxWidth);
   return [...(wide.length ? wide : own)].sort((a, b) => b.width * b.height - a.width * a.height)[0]?.url;
+}
+
+function mapEvent(e: TMEvent): NormalizedEvent | null {
+  const start = tmStart(e.dates?.start ?? {});
+  if (!start) return null;
+  const venue = e._embedded?.venues?.[0];
+  const attractions = e._embedded?.attractions || [];
+  const priceRange = e.priceRanges?.[0];
+  const segment = e.classifications?.[0]?.segment?.name;
+  // Only games have two teams; a concert lists headliner + openers
+  const isGame = segment === "Sports" && attractions.length >= 2;
+  return {
+    id: generateEventId("tm", e.id),
+    name: isGame ? gameTitle(e.name, attractions[0].name, attractions[1].name) : e.name,
+    sport: mapSport(e.classifications),
+    segment,
+    league: e.classifications?.[0]?.genre?.name,
+    homeTeam: isGame ? attractions[0]?.name : undefined,
+    awayTeam: isGame ? attractions[1]?.name : undefined,
+    homeTeamLogo: isGame ? attractions[0]?.images?.[0]?.url : undefined,
+    awayTeamLogo: isGame ? attractions[1]?.images?.[0]?.url : undefined,
+    venue: venue?.name || "TBD",
+    city: venue?.city?.name || "",
+    state: venue?.state?.stateCode,
+    country: venue?.country?.countryCode || "US",
+    ...start,
+    performers: attractions.map((a) => a.name),
+    imageUrl: getBestImage(e.images),
+    lowestPrice: priceRange?.min,
+    averagePrice: priceRange ? (priceRange.min + priceRange.max) / 2 : undefined,
+    url: e.url,
+    source: "ticketmaster",
+    externalIds: { ticketmaster: e.id },
+  };
+}
+
+/** One event by its Ticketmaster id, or null if it can't be found. */
+export async function getTicketmasterEvent(externalId: string) {
+  if (!API_KEY) return null;
+  const res = await fetch(
+    `${BASE_URL}/events/${encodeURIComponent(externalId)}.json?apikey=${API_KEY}`,
+    { next: { revalidate: 300 }, signal: AbortSignal.timeout(6_000) }
+  );
+  if (!res.ok) return null;
+  const e: TMEvent = await res.json();
+  const event = mapEvent(e);
+  if (!event) return null;
+  const { localDate, localTime } = e.dates.start;
+  return {
+    event,
+    venueTime: localDate ? `${localDate}T${localTime ?? "19:00:00"}` : undefined,
+    // Message apps skip very large pictures
+    shareImage: getBestImage(e.images, 1200),
+  };
 }
 
 export const ticketmasterAdapter: TicketAdapter = {
@@ -64,37 +118,8 @@ export const ticketmasterAdapter: TicketAdapter = {
       const data = await res.json();
       const events: TMEvent[] = data._embedded?.events || [];
       return events.flatMap((e) => {
-        const start = tmStart(e.dates.start);
-        if (!start || !isUpcoming(start.eventDate) || e.dates.status?.code === "cancelled") return [];
-        const venue = e._embedded?.venues?.[0];
-        const attractions = e._embedded?.attractions || [];
-        const priceRange = e.priceRanges?.[0];
-        const segment = e.classifications?.[0]?.segment?.name;
-        // Only games have two teams; a concert lists headliner + openers
-        const isGame = segment === "Sports" && attractions.length >= 2;
-        return [{
-          id: generateEventId("tm", e.id),
-          name: isGame ? gameTitle(e.name, attractions[0].name, attractions[1].name) : e.name,
-          sport: mapSport(e.classifications),
-          segment,
-          league: e.classifications?.[0]?.genre?.name,
-          homeTeam: isGame ? attractions[0]?.name : undefined,
-          awayTeam: isGame ? attractions[1]?.name : undefined,
-          homeTeamLogo: isGame ? attractions[0]?.images?.[0]?.url : undefined,
-          awayTeamLogo: isGame ? attractions[1]?.images?.[0]?.url : undefined,
-          venue: venue?.name || "TBD",
-          city: venue?.city?.name || "",
-          state: venue?.state?.stateCode,
-          country: venue?.country?.countryCode || "US",
-          ...start,
-          performers: attractions.map((a) => a.name),
-          imageUrl: getBestImage(e.images),
-          lowestPrice: priceRange?.min,
-          averagePrice: priceRange ? (priceRange.min + priceRange.max) / 2 : undefined,
-          url: e.url,
-          source: "ticketmaster",
-          externalIds: { ticketmaster: e.id },
-        }];
+        const event = mapEvent(e);
+        return event && isUpcoming(event.eventDate) && e.dates.status?.code !== "cancelled" ? [event] : [];
       });
   },
 

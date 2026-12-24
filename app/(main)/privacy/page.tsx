@@ -28,6 +28,7 @@ const SECTIONS = [
     title: "Cookies & Tracking",
     body: [
       "We use cookies to maintain session state (e.g., keeping you logged in) and for anonymous analytics via tools such as Vercel Analytics. We do not use advertising cookies or sell data to ad networks.",
+      "Events you save are kept in your own browser, not on our servers. Clearing your browser's site data removes them.",
       "You can disable cookies in your browser settings. Some features may not function correctly if cookies are disabled.",
     ],
   },
@@ -59,7 +60,7 @@ export default function PrivacyPage() {
       <div style={{ padding: "clamp(110px, 14vw, 160px) clamp(20px, 5vw, 48px) clamp(50px, 7vw, 70px)", textAlign: "center", position: "relative", overflow: "hidden" }}>
         <div aria-hidden style={{ position: "absolute", top: "80px", left: "50%", transform: "translateX(-50%)", width: "700px", height: "400px", background: "radial-gradient(ellipse at center, rgba(124,108,255,0.16) 0%, transparent 70%)", pointerEvents: "none" }} />
         <div style={{ display: "inline-flex", alignItems: "center", gap: "8px", background: "rgba(124,108,255,0.12)", border: "1px solid rgba(124,108,255,0.25)", borderRadius: "30px", padding: "6px 18px", marginBottom: "28px", fontSize: "0.8rem", fontWeight: 700, color: "#a99fff", letterSpacing: "0.06em", textTransform: "uppercase", fontFamily: "var(--font-syne), 'Syne', sans-serif", position: "relative", zIndex: 1 }}>
-          Last Updated: April 2026
+          Last Updated: December 2026
         </div>
         <h1 style={{ fontFamily: "var(--font-syne), 'Syne', sans-serif", fontWeight: 900, fontSize: "clamp(44px, 8vw, 100px)", lineHeight: 0.95, letterSpacing: "-0.03em", color: "#ffffff", textTransform: "uppercase", position: "relative", zIndex: 1 }}>
           Privacy<br /><span style={{ color: "#7c6cff" }}>Policy</span>

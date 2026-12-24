@@ -33,15 +33,19 @@ const barlowCondensed = Barlow_Condensed({
 });
 
 export const metadata: Metadata = {
+  // Link previews need full addresses; Vercel fills in the main domain
+  metadataBase: new URL(`https://${process.env.VERCEL_PROJECT_PRODUCTION_URL ?? "seatscout-build.vercel.app"}`),
   title: "SeatScout – Find the Cheapest Sports Tickets",
   description:
-    "Compare ticket prices across Ticketmaster, StubHub, SeatGeek, Vivid Seats, AXS and more. Find the best seats for any game at the lowest price.",
+    "Search games, concerts and shows once, then check the event on Ticketmaster, SeatGeek, StubHub, Vivid Seats and more from one page.",
   keywords: ["sports tickets", "cheap tickets", "ticketmaster", "stubhub", "seatgeek", "compare tickets"],
   openGraph: {
     title: "SeatScout – Find the Cheapest Sports Tickets",
-    description: "The Kayak for sports tickets. Compare prices across every platform instantly.",
+    description: "Search games, concerts and shows once, then check the event on Ticketmaster, SeatGeek, StubHub, Vivid Seats and more from one page.",
     type: "website",
+    siteName: "SeatScout",
   },
+  twitter: { card: "summary_large_image" },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

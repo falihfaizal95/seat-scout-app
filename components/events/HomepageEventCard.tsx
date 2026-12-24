@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Calendar, MapPin, ArrowRight } from "lucide-react";
 import LocalEventDate from "@/components/ui/LocalEventDate";
 import EventImage from "@/components/events/EventImage";
+import SaveButton from "@/components/events/SaveButton";
 import type { HomepageEvent } from "@/lib/upcomingEvents";
 
 interface Props {
@@ -49,6 +50,14 @@ export default function HomepageEventCard({ event }: Props) {
           <span>{style.emoji}</span>
           <span>{style.label ?? event.sport}</span>
         </div>
+        <SaveButton
+          onCard
+          className="absolute right-[5px] top-[5px]"
+          event={{
+            id: event.id, title: event.title, isoDate: event.isoDate, location: event.location, sport: event.sport,
+            timeTBD: event.timeTBD, imageUrl: event.imageUrl, teams: event.teams, tmUrl: event.tmUrl,
+          }}
+        />
       </div>
 
       <div className="flex flex-1 flex-col px-4 pt-4 sm:px-5">

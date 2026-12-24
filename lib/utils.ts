@@ -54,3 +54,8 @@ export function seededRandom(seed: string): () => number {
     return ((h >>> 0) / 0xffffffff);
   };
 }
+
+/** An event id from the address bar, which may or may not still be URL-encoded. */
+export function decodeId(id: string): string {
+  try { return decodeURIComponent(id); } catch { return id; }
+}

@@ -116,7 +116,7 @@ const FAQS = [
   { q: "Do I buy the ticket through SeatScout?", a: "No — SeatScout is a comparison engine. When you click a listing, you're taken directly to the partner platform to complete your purchase. Your payment info stays between you and them." },
   { q: "Are the prices shown all-in, including fees?", a: "When a price includes fees, we say so next to it. If you don't see that note, the site may add service fees at checkout, so check the final price there." },
   { q: "How much can I actually save using SeatScout?", a: "Prices for the same game often differ from one site to the next, and for high-demand events the gap can be large. SeatScout puts every site in one place so you can check them all before you buy." },
-  { q: "Do I need an account to use SeatScout?", a: "Not at all. You can search and compare prices instantly without signing up. Accounts will unlock saved events and price alerts, which are coming soon." },
+  { q: "Do I need an account to use SeatScout?", a: "Not at all. You can search, open each ticket site and save events without signing up. Accounts will unlock price alerts, which are coming soon." },
   { q: "Are the tickets on SeatScout guaranteed to be legitimate?", a: "We only surface listings from established, buyer-guaranteed marketplaces. Each partner platform carries their own guarantee — check the guarantee on the site you buy from so you know what you're covered for." },
 ];
 

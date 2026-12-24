@@ -1,5 +1,6 @@
 import type { TicketAdapter, NormalizedEvent, EventSearchParams, TicketListing } from "./types";
 import { generateEventId } from "@/lib/utils";
+import { isUpcoming } from "@/lib/tmEvent";
 
 const BASE_URL = "https://api.seatgeek.com/2";
 const CLIENT_ID = process.env.SEATGEEK_CLIENT_ID || "";
@@ -7,7 +8,7 @@ const CLIENT_ID = process.env.SEATGEEK_CLIENT_ID || "";
 interface SGPerformer { name: string; image?: string; home_team?: boolean; away_team?: boolean; primary?: boolean }
 interface SGVenue { name: string; city: string; state: string; country: string }
 interface SGEvent {
-  id: number; title: string; type: string; datetime_utc: string;
+  id: number; title: string; type: string; datetime_utc: string; datetime_local?: string; time_tbd?: boolean;
   performers: SGPerformer[]; venue: SGVenue;
   stats: { lowest_price?: number; average_price?: number };
   url: string; taxonomies?: Array<{ name: string }>;
@@ -35,6 +36,51 @@ function mapSGSport(event: SGEvent): string {
   return "Other";
 }
 
+function mapEvent(e: SGEvent): NormalizedEvent {
+  // Only sports have teams (SeatGeek flags them). Concerts list headliner + openers.
+  const home = e.performers.find((p) => p.home_team);
+  const away = e.performers.find((p) => p.away_team);
+  const isGame = !!(home && away);
+  const openers = isGame
+    ? []
+    : e.performers.filter((p) => !p.primary && !e.title.toLowerCase().includes(p.name.toLowerCase()));
+  const sport = mapSGSport(e);
+  return {
+    id: generateEventId("sg", String(e.id)),
+    name: openers.length ? `${e.title} with ${openers.map((p) => p.name).join(", ")}` : e.title,
+    sport,
+    segment: isGame ? "Sports" : sport === "Concert" ? "Music" : sport === "Other" ? "Other" : "Arts & Theatre",
+    homeTeam: isGame ? home!.name : undefined,
+    awayTeam: isGame ? away!.name : undefined,
+    homeTeamLogo: isGame ? home!.image : undefined,
+    awayTeamLogo: isGame ? away!.image : undefined,
+    venue: e.venue.name,
+    city: e.venue.city,
+    state: e.venue.state,
+    country: e.venue.country || "US",
+    eventDate: utc(e.datetime_utc),
+    // SeatGeek fills in a made-up time (3:30 AM) until the real one is known
+    ...(e.time_tbd ? { timeTBD: true } : {}),
+    lowestPrice: e.stats?.lowest_price,
+    averagePrice: e.stats?.average_price,
+    url: e.url,
+    source: "seatgeek",
+    externalIds: { seatgeek: String(e.id) },
+  };
+}
+
+/** One event by its SeatGeek id, or null if it can't be found. */
+export async function getSeatGeekEvent(externalId: string) {
+  if (!CLIENT_ID) return null;
+  const res = await fetch(
+    `${BASE_URL}/events/${encodeURIComponent(externalId)}?client_id=${CLIENT_ID}`,
+    { next: { revalidate: 300 }, signal: AbortSignal.timeout(6_000) }
+  );
+  if (!res.ok) return null;
+  const e: SGEvent = await res.json();
+  return { event: mapEvent(e), venueTime: e.datetime_local };
+}
+
 export const seatgeekAdapter: TicketAdapter = {
   platform: "seatgeek",
 
@@ -50,36 +96,8 @@ export const seatgeekAdapter: TicketAdapter = {
       if (!res.ok) throw new Error(`SeatGeek search: ${res.status}`);
       const data = await res.json();
       const events: SGEvent[] = data.events || [];
-      return events.map((e) => {
-        // Only sports have teams (SeatGeek flags them). Concerts list headliner + openers.
-        const home = e.performers.find((p) => p.home_team);
-        const away = e.performers.find((p) => p.away_team);
-        const isGame = !!(home && away);
-        const openers = isGame
-          ? []
-          : e.performers.filter((p) => !p.primary && !e.title.toLowerCase().includes(p.name.toLowerCase()));
-        const sport = mapSGSport(e);
-        return {
-        id: generateEventId("sg", String(e.id)),
-        name: openers.length ? `${e.title} with ${openers.map((p) => p.name).join(", ")}` : e.title,
-        sport,
-        segment: isGame ? "Sports" : sport === "Concert" ? "Music" : sport === "Other" ? "Other" : "Arts & Theatre",
-        homeTeam: isGame ? home!.name : undefined,
-        awayTeam: isGame ? away!.name : undefined,
-        homeTeamLogo: isGame ? home!.image : undefined,
-        awayTeamLogo: isGame ? away!.image : undefined,
-        venue: e.venue.name,
-        city: e.venue.city,
-        state: e.venue.state,
-        country: e.venue.country || "US",
-        eventDate: utc(e.datetime_utc),
-        lowestPrice: e.stats?.lowest_price,
-        averagePrice: e.stats?.average_price,
-        url: e.url,
-        source: "seatgeek",
-        externalIds: { seatgeek: String(e.id) },
-        };
-      });
+      // A cached list can be older than the event's start
+      return events.map(mapEvent).filter((e) => isUpcoming(e.eventDate));
   },
 
   async getTickets(externalEventId: string): Promise<TicketListing[]> {
