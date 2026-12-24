@@ -33,8 +33,8 @@ export async function getOrSet<T>(key: string, fetcher: () => Promise<T>, ttl = 
   return fresh;
 }
 
-export function ticketCacheKey(eventId: string): string {
-  return `tickets:v4:${eventId}`;
+export function ticketCacheKey(eventId: string, ...event: string[]): string {
+  return `tickets:v5:${[eventId, ...event].join("|")}`;
 }
 
 export function searchCacheKey(query: string, sport?: string): string {

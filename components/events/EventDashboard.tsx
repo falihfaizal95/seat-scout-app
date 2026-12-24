@@ -1,6 +1,7 @@
 "use client";
 import { useState, useEffect, useMemo } from "react";
 import { TrendingDown, DollarSign, Radio, Store, ExternalLink, ChevronDown } from "lucide-react";
+import PriceTargetSlider from "./PriceTargetSlider";
 import type { AggregatedTickets, Platform, PlatformLink, TicketListing } from "@/types/ticket";
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
@@ -146,11 +147,14 @@ function SiteLinks({ links, hasLive }: { links: PlatformLink[]; hasLive: boolean
 interface Props {
   eventId: string;
   eventName?: string;
+  /** ISO start time and "venue, city", used to match the exact event */
+  date?: string;
+  location?: string;
   /** Ticketmaster's page for this event, when we know it */
   tmUrl?: string;
 }
 
-export default function EventDashboard({ eventId, eventName, tmUrl }: Props) {
+export default function EventDashboard({ eventId, eventName, date = "", location = "", tmUrl }: Props) {
   const [data, setData]             = useState<AggregatedTickets | null>(null);
   const [loading, setLoading]       = useState(true);
   const [failed, setFailed]         = useState(false);
@@ -159,14 +163,15 @@ export default function EventDashboard({ eventId, eventName, tmUrl }: Props) {
 
   useEffect(() => {
     let cancelled = false;
-    const url = `/api/tickets/${encodeURIComponent(eventId)}${eventName ? `?name=${encodeURIComponent(eventName)}` : ""}`;
+    const query = new URLSearchParams({ name: eventName ?? "", date, location });
+    const url = `/api/tickets/${encodeURIComponent(eventId)}?${query}`;
     fetch(url)
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
       .then((j) => { if (!cancelled) setData(j.data ?? null); })
       .catch(() => { if (!cancelled) setFailed(true); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, [eventId, eventName]);
+  }, [eventId, eventName, date, location]);
 
   const filtered = useMemo(() => {
     if (!data) return [];
@@ -205,6 +210,12 @@ export default function EventDashboard({ eventId, eventName, tmUrl }: Props) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
 
+      {data.isSample && (
+        <div style={{ ...card, padding: "12px 16px", color: "#fbbf24", fontSize: "0.85rem", fontFamily: FONT_BODY }}>
+          Sample data for testing. These are not real prices.
+        </div>
+      )}
+
       {/* ── Stats (real data only) ── */}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(2,1fr)", gap: "12px" }} className="stats-grid">
         <style>{`@media(min-width:640px){ .stats-grid { grid-template-columns: repeat(4,1fr) !important; } }`}</style>
@@ -213,6 +224,10 @@ export default function EventDashboard({ eventId, eventName, tmUrl }: Props) {
         <Stat label="Live Sources" value={String(liveLinks.length)} note={`of ${links.length} sites`} icon={Radio} />
         <Stat label="Sites to Check" value={String(links.length)} note="Links below" icon={Store} />
       </div>
+
+      {bestPrice != null && date && (
+        <PriceTargetSlider currentPrice={bestPrice} eventName={eventName ?? ""} date={date} location={location} />
+      )}
 
       {/* ── Live listings ── */}
       {hasLive && (
@@ -243,6 +258,10 @@ export default function EventDashboard({ eventId, eventName, tmUrl }: Props) {
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "12px" }}>
               <div className="font-syne" style={{ fontWeight: 800, fontSize: "1rem", color: "#ffffff" }}>
                 Live Prices
+                <div style={{ fontWeight: 400, fontSize: "0.75rem", color: "#8b89a8", fontFamily: FONT_BODY, marginTop: "3px" }}>
+                  Checked {new Date(data.fetchedAt).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}
+                  {data.feesIncluded && " · fees included, before tax"}
+                </div>
               </div>
               <button onClick={() => setSortDir((d) => d === "asc" ? "desc" : "asc")}
                 style={{ display: "flex", alignItems: "center", gap: "6px", padding: "7px 14px", background: "#13121f", border: "1px solid rgba(255,255,255,0.1)", borderRadius: "8px", color: "#e8e6ff", fontSize: "0.8rem", fontWeight: 600, cursor: "pointer", fontFamily: FONT_BODY }}>

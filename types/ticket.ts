@@ -58,5 +58,9 @@ export interface AggregatedTickets {
   averagePrice: number | null;
   platformsAvailable: Platform[];
   fetchedAt: Date;
+  /** Prices are per ticket with fees included. */
+  feesIncluded?: boolean;
+  /** Test data from a sandbox key; never happens on the live site. */
+  isSample?: boolean;
   fromCache: boolean;
 }

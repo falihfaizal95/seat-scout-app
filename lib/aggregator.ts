@@ -3,6 +3,7 @@ import { ALL_ADAPTERS, SEARCH_ADAPTERS } from "./adapters";
 import type { NormalizedEvent, EventSearchParams } from "@/types/event";
 import type { TicketListing, AggregatedTickets } from "@/types/ticket";
 import { parseEventId, generateEventId } from "./utils";
+import { livePrices, isSampleKey } from "./ticketsDev";
 
 const TM_BASE = "https://app.ticketmaster.com/discovery/v2";
 const TM_KEY = process.env.TICKETMASTER_API_KEY || "";
@@ -239,7 +240,7 @@ async function sgListingsByName(eventName: string): Promise<TicketListing[]> {
     const eventRes = await fetch(eventUrl.toString(), { next: { revalidate: 300 } });
     if (eventRes.ok) {
       const ev: { stats: { lowest_price?: number; average_price?: number }; url: string } = await eventRes.json();
-      const price = ev.stats.lowest_price || (ev.stats.average_price ? Math.round(ev.stats.average_price * 0.8) : 0);
+      const price = ev.stats.lowest_price ?? 0;
       if (price > 0) {
         return [{
           id: `sg_stats_${sgEventId}_0`,
@@ -264,13 +265,18 @@ async function sgListingsByName(eventName: string): Promise<TicketListing[]> {
   return [];
 }
 
-export async function aggregateTickets(eventId: string, eventName?: string): Promise<AggregatedTickets> {
+export async function aggregateTickets(eventId: string, eventName?: string, date = "", location = ""): Promise<AggregatedTickets> {
   const { source, externalId } = parseEventId(eventId);
   const platform = SOURCE_TO_PLATFORM[source];
 
   let allListings: TicketListing[] = [];
 
-  if (source === "espn" || !platform) {
+  // Real listings from every site at once, when that source is switched on
+  const live = await livePrices(eventId, { name: eventName ?? "", date, location });
+
+  if (live?.listings.length) {
+    allListings = live.listings;
+  } else if (source === "espn" || !platform) {
     // ESPN events: search Ticketmaster + SeatGeek by name for real prices only
     const [tmListings, sgListings] = await Promise.all([
       tmListingsByName(eventName ?? ""),
@@ -301,7 +307,9 @@ export async function aggregateTickets(eventId: string, eventName?: string): Pro
   const sorted = allListings.sort((a, b) => a.pricePerTicket - b.pricePerTicket);
   const prices = sorted.map((l) => l.pricePerTicket).filter((p) => p > 0);
   const lowestPrice = prices.length > 0 ? Math.min(...prices) : null;
-  const averagePrice = prices.length > 0
+  const averagePrice = live?.averagePrice != null
+    ? live.averagePrice
+    : prices.length > 0
     ? Math.round((prices.reduce((a, b) => a + b, 0) / prices.length) * 100) / 100
     : null;
   const platformsAvailable = [...new Set(sorted.map((l) => l.platform))];
@@ -309,9 +317,16 @@ export async function aggregateTickets(eventId: string, eventName?: string): Pro
   // A link for every site: the real event page where we have one, otherwise a search for the event
   const links = PLATFORMS.map((p) => ({
     platform: p,
-    url: sorted.find((l) => l.platform === p)?.buyUrl ?? platformSearchUrl(p, eventName),
+    url: sorted.find((l) => l.platform === p)?.buyUrl ?? live?.urls[p] ?? platformSearchUrl(p, eventName),
     live: platformsAvailable.includes(p),
   }));
 
-  return { eventId, eventName, listings: sorted, links, lowestPrice, averagePrice, platformsAvailable, fetchedAt: new Date(), fromCache: false };
+  const hasLive = !!live?.listings.length;
+  return {
+    eventId, eventName, listings: sorted, links, lowestPrice, averagePrice, platformsAvailable,
+    fetchedAt: hasLive && live.checkedAt ? new Date(live.checkedAt) : new Date(),
+    feesIncluded: hasLive,
+    isSample: hasLive && isSampleKey,
+    fromCache: false,
+  };
 }

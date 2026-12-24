@@ -45,6 +45,14 @@ function applyFilter(events: NormalizedEvent[], filter: string, query: string): 
 function EventCard({ event }: { event: NormalizedEvent }) {
   const label = event.sport || event.segment || "Event";
   const dotColor = segmentDotColor(event.segment);
+  // The event page needs these to find the same event on other sites
+  const details = new URLSearchParams({
+    title: event.name,
+    date: event.eventDate,
+    location: [event.venue, event.city].filter(Boolean).join(", "),
+    sport: event.sport ?? "",
+    ...(event.imageUrl ? { image: event.imageUrl } : {}),
+  });
   const hasTeams = event.homeTeam && event.awayTeam;
 
   const date = new Date(event.eventDate);
@@ -52,7 +60,7 @@ function EventCard({ event }: { event: NormalizedEvent }) {
   const timeStr = date.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
 
   return (
-    <Link href={`/event/${event.id}`} className="group search-card-link">
+    <Link href={`/event/${event.id}?${details}`} className="group search-card-link">
       <div
         className="search-card-inner"
         onMouseEnter={(e) => {
