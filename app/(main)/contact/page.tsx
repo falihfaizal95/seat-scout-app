@@ -98,7 +98,7 @@ export default function ContactPage() {
 
                 <div>
                   <label style={{ display: "block", color: "#8b89a8", fontSize: "0.75rem", fontWeight: 700, letterSpacing: "0.06em", textTransform: "uppercase", marginBottom: "6px", fontFamily: "var(--font-dm-sans), 'DM Sans', sans-serif" }}>Topic</label>
-                  <select value={form.topic} onChange={(e) => setForm({ ...form, topic: e.target.value })} style={{ ...inputStyle, cursor: "pointer" }}
+                  <select value={form.topic} onChange={(e) => setForm({ ...form, topic: e.target.value })} style={{ ...inputStyle, background: undefined, backgroundColor: "rgba(255,255,255,0.05)", padding: "14px 40px 14px 16px", cursor: "pointer" }}
                     onFocus={(e) => (e.target.style.borderColor = "rgba(124,108,255,0.5)")}
                     onBlur={(e) => (e.target.style.borderColor = "rgba(255,255,255,0.1)")}>
                     {TOPICS.map((t) => <option key={t} value={t} style={{ background: "#13121f" }}>{t}</option>)}

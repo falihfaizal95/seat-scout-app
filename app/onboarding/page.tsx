@@ -50,6 +50,11 @@ export default function OnboardingPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ dob, country, zipCode: country === "US" ? zipCode : undefined }),
       });
+      if (res.status === 401) {
+        // Signed out since the page opened
+        router.push("/sign-in?redirect_url=/onboarding");
+        return;
+      }
       if (!res.ok) {
         const json = await res.json().catch(() => null);
         throw new Error(json?.error);
